@@ -14,7 +14,7 @@ Future<void> main() async {
   runApp(SafeRideCampusApp(repository: repository));
 }
 
-/// SafeRide Campus v0.2.0 — entry point.
+/// SafeRide Campus v0.3.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
