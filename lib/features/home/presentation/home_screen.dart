@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../../core/app_constants.dart';
 import '../../../core/app_theme.dart';
 import '../../alerts/domain/parent_alert_service.dart';
+import '../../pass/data/bus_pass_repository.dart';
+import '../../pass/models/bus_pass.dart';
+import '../../pass/presentation/digital_pass_screen.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../../routes/domain/delay_predictor.dart';
@@ -15,9 +18,10 @@ import '../../tracking/presentation/trip_tracking_screen.dart';
 import '../../trips/data/trip_history_service.dart';
 
 /// Home screen: the day's routes with predicted delays, the offline ticket,
-/// live trip tracking, ticket scanning, and the parent-alerts toggle.
+/// live trip tracking, ticket scanning, the semester bus pass, and the
+/// parent-alerts toggle.
 ///
-/// Sample routes only in v0.2.0. Predictions learn from trips actually
+/// Sample routes only in v0.3.0. Predictions learn from trips actually
 /// recorded on this device; the alerts toggle enables local notifications
 /// on arrival (SMS delivery is still roadmap).
 class HomeScreen extends StatefulWidget {
@@ -31,8 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final ParentAlertService _alerts = ParentAlertService();
   final TicketRepository _tickets = const TicketRepository();
   final TripHistoryService _history = const TripHistoryService();
+    final BusPassRepository _passes = const BusPassRepository();
   bool _alertsEnabled = false;
   int _recordedTrips = 0;
+    BusPass? _pass;
 
   @override
   void initState() {
@@ -41,12 +47,17 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => _alertsEnabled = value);
     });
     _refreshTripCount();
+        _refreshPass();
   }
 
   Future<void> _refreshTripCount() async {
     final count = await _history.tripCount();
     if (mounted) setState(() => _recordedTrips = count);
   }
+    Future<void> _refreshPass() async {
+      final pass = await _passes.loadPass();
+      if (mounted) setState(() => _pass = pass);
+    }
 
   Future<void> _toggleAlerts(bool value) async {
     await _alerts.setAlertsEnabled(value);
@@ -135,6 +146,14 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(builder: (_) => const QrScanScreen()),
     );
   }
+    Future<void> _openPass() async {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const DigitalPassScreen(),
+          ),
+        );
+      await _refreshPass();
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +175,22 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.badge),
+              title: const Text('My bus pass'),
+              subtitle: Text(
+                _pass == null
+                    ? 'No pass yet — set one up to keep your semester fee record on this phone.'
+                    : _pass!.isActive
+                        ? '${_pass!.semesterLabel} • Active, ${_pass!.daysLeft} days left'
+                        : '${_pass!.semesterLabel} • ${_pass!.statusLabel}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openPass,
+            ),
+          ),
+          const SizedBox(height: 12),          
           OutlinedButton.icon(
             onPressed: _openScanner,
             icon: const Icon(Icons.qr_code_scanner),
