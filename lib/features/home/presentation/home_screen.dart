@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/app_constants.dart';
 import '../../../core/app_theme.dart';
+import '../../admin/data/admin_repository.dart';
+import '../../admin/presentation/admin_dashboard_screen.dart';
 import '../../alerts/domain/parent_alert_service.dart';
 import '../../pass/data/bus_pass_repository.dart';
 import '../../pass/models/bus_pass.dart';
@@ -146,18 +148,30 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(builder: (_) => const QrScanScreen()),
     );
   }
-    Future<void> _openPass() async {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const DigitalPassScreen(),
-          ),
-        );
-      await _refreshPass();
-    }
+
+  Future<void> _openPass() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const DigitalPassScreen(),
+      ),
+    );
+    await _refreshPass();
+  }
+
+  Future<void> _openAdminDashboard() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminDashboardScreen(),
+      ),
+    );
+    // Counts on the card come from the watched AdminRepository, so they
+    // refresh when the dashboard pops — nothing to reload here.
+  }
 
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<RouteRepository>();
+    final admin = context.watch<AdminRepository>();
 
     return Scaffold(
       appBar: AppBar(title: const Text(AppConstants.appName)),
@@ -190,7 +204,23 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: _openPass,
             ),
           ),
-          const SizedBox(height: 12),          
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.admin_panel_settings),
+              title: const Text('Transport office'),
+              subtitle: Text(
+                admin.busCount == 0 &&
+                        admin.driverCount == 0 &&
+                        admin.studentCount == 0
+                    ? 'Manage buses, drivers and students for the transport office.'
+                    : '${admin.busCount} bus${admin.busCount == 1 ? '' : 'es'} • ${admin.driverCount} driver${admin.driverCount == 1 ? '' : 's'} • ${admin.studentCount} student${admin.studentCount == 1 ? '' : 's'}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openAdminDashboard,
+            ),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _openScanner,
             icon: const Icon(Icons.qr_code_scanner),
