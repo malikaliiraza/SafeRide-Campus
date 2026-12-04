@@ -1,8 +1,13 @@
 # SafeRide Campus
 
-> **v0.3.0** (December 2026). A Flutter app for safe university transport in Pakistan: it predicts campus-bus delays before students leave home, tracks the trip live on GPS, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal.
+> **v0.4.0** (December 2026). A Flutter app for safe university transport in Pakistan: it predicts campus-bus delays before students leave home, tracks the trip live on GPS, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal. The transport office now manages its buses, drivers and students from an admin dashboard on the same phone.
 
 **What makes it different:** most bus apps show a live map. SafeRide Campus is built for Pakistani universities, where campus buses run on fixed routes, mobile signal drops on the road, and parents worry until their child is home. It predicts the delay, not just the location — from trips actually recorded on the phone — and it keeps working offline: the ticket is a QR code stored on the phone, the conductor can scan and validate it with no network, and the safe-arrival alert fires as a notification on the phone.
+
+## What is built now — v0.4.0
+
+- **Admin dashboard for the transport office:** "Transport office" on the home screen opens the dashboard. It shows live counts of buses, drivers, students and routes, and three tabs — Buses, Drivers, Students — where the office adds, edits and deletes its own records: a bus (plate number, capacity, route, active/inactive), a driver (name, phone, licence number, assigned bus), a student (name, student ID, phone, route, semester fee paid or unpaid). Below the tabs, a read-only Routes section shows each route with its student count and departure time. The lists start empty — the app never bundles real buses, drivers or students — and every record stays on this device, with no account or backend. Multi-device sync and role-based login for office staff are roadmap, not built yet.
+- **Routes are still the app's sample routes for now:** the dashboard says so honestly — custom routes the office can define itself are coming soon.
 
 ## What is built now — v0.3.0
 
