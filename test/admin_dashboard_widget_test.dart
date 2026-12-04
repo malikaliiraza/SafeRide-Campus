@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:saferide_campus/features/admin/data/admin_repository.dart';
+import 'package:saferide_campus/features/admin/models/admin_bus.dart';
+import 'package:saferide_campus/features/admin/models/admin_driver.dart';
+import 'package:saferide_campus/features/admin/models/admin_student.dart';
+import 'package:saferide_campus/features/admin/presentation/admin_dashboard_screen.dart';
+import 'package:saferide_campus/features/routes/data/repositories/route_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  const bus = AdminBus(
+    id: 'BUS-483920',
+    plateNumber: 'LEA-24-1234',
+    capacity: 40,
+    routeId: 'route-a',
+    routeName: 'Route A',
+  );
+  const driver = AdminDriver(
+    id: 'DRV-483920',
+    name: 'Ahmed Khan',
+    phone: '03001234567',
+    licenceNo: 'LIC-12345',
+    assignedBusId: 'BUS-483920',
+    assignedBusPlate: 'LEA-24-1234',
+  );
+  const student = AdminStudent(
+    id: 'STU-483920',
+    name: 'Ali Raza',
+    studentId: 'F24-BSSE-0068',
+    routeId: 'route-a',
+    routeName: 'Route A',
+  );
+
+  Future<void> pumpDashboard(
+    WidgetTester tester,
+    AdminRepository admin,
+  ) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<RouteRepository>.value(
+            value: RouteRepository(),
+          ),
+          ChangeNotifierProvider<AdminRepository>.value(value: admin),
+        ],
+        child: const MaterialApp(home: AdminDashboardScreen()),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('empty dashboard shows honest empty states', (tester) async {
+    final admin = AdminRepository();
+    await admin.load();
+    await pumpDashboard(tester, admin);
+
+    expect(find.text('Transport office'), findsOneWidget);
+    expect(find.text('Buses'), findsWidgets);
+    expect(
+      find.text('No buses yet — the transport office adds them with the Add button.'),
+      findsOneWidget,
+    );
+    expect(find.text('Records stay on this device'), findsOneWidget);
+  });
+
+  testWidgets('seeded dashboard shows counts and each tab list',
+      (tester) async {
+    final admin = AdminRepository();
+    await admin.load();
+    await admin.addBus(bus);
+    await admin.addDriver(driver);
+    await admin.addStudent(student);
+    await pumpDashboard(tester, admin);
+
+    // Summary cards: 1 bus, 1 driver, 1 student, 3 sample routes.
+    expect(find.text('Buses'), findsWidgets);
+    expect(find.text('Drivers'), findsWidgets);
+    expect(find.text('Students'), findsWidgets);
+    expect(find.text('Routes'), findsWidgets);
+    expect(find.text('3'), findsOneWidget);
+
+    // Buses tab is shown first.
+    expect(find.text('LEA-24-1234'), findsOneWidget);
+    expect(find.text('Capacity 40 • Route A'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+
+    // Drivers tab shows the driver, not the bus.
+    await tester.tap(find.widgetWithText(Tab, 'Drivers'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ahmed Khan'), findsOneWidget);
+    expect(find.text('Licence LIC-12345 • LEA-24-1234'), findsOneWidget);
+    expect(find.text('Capacity 40 • Route A'), findsNothing);
+
+    // Students tab shows the student, not the driver.
+    await tester.tap(find.widgetWithText(Tab, 'Students'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ali Raza'), findsOneWidget);
+    expect(find.text('F24-BSSE-0068 • Route A'), findsOneWidget);
+    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.text('Ahmed Khan'), findsNothing);
+  });
+
+  testWidgets('routes section lists each route with its student count',
+      (tester) async {
+    final admin = AdminRepository();
+    await admin.load();
+    await admin.addStudent(student);
+    await pumpDashboard(tester, admin);
+
+    await tester.ensureVisible(find.text('1 student(s) • Departs 7:30 AM'));
+    await tester.pumpAndSettle();
+    expect(find.text('Routes'), findsWidgets);
+    expect(
+      find.text(
+        'Routes are the app\'s sample routes for now — custom routes are coming soon.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1 student(s) • Departs 7:30 AM'), findsOneWidget);
+    expect(find.text('0 student(s) • Departs 8:00 AM'), findsOneWidget);
+  });
+}

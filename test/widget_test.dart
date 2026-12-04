@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saferide_campus/features/admin/data/admin_repository.dart';
 import 'package:saferide_campus/features/routes/data/repositories/route_repository.dart';
 import 'package:saferide_campus/main.dart';
 
@@ -6,7 +7,10 @@ void main() {
   testWidgets('home screen shows the app title and sample routes',
       (tester) async {
     await tester.pumpWidget(
-      SafeRideCampusApp(repository: RouteRepository()),
+      SafeRideCampusApp(
+        repository: RouteRepository(),
+        adminRepository: AdminRepository(),
+      ),
     );
     await tester.pump();
 

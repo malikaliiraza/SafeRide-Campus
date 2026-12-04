@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:saferide_campus/features/admin/data/admin_repository.dart';
 import 'package:saferide_campus/features/pass/models/bus_pass.dart';
 import 'package:saferide_campus/features/pass/presentation/digital_pass_screen.dart';
 import 'package:saferide_campus/features/routes/data/repositories/route_repository.dart';
@@ -76,7 +77,10 @@ void main() {
 
   testWidgets('home screen shows the bus pass card', (tester) async {
     await tester.pumpWidget(
-      SafeRideCampusApp(repository: RouteRepository()),
+      SafeRideCampusApp(
+        repository: RouteRepository(),
+        adminRepository: AdminRepository(),
+      ),
     );
     await tester.pump();
 
