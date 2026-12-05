@@ -6,6 +6,8 @@ import '../../../core/app_theme.dart';
 import '../../admin/data/admin_repository.dart';
 import '../../admin/presentation/admin_dashboard_screen.dart';
 import '../../alerts/domain/parent_alert_service.dart';
+import '../../attendance/data/attendance_repository.dart';
+import '../../attendance/presentation/driver_mode_screen.dart';
 import '../../pass/data/bus_pass_repository.dart';
 import '../../pass/models/bus_pass.dart';
 import '../../pass/presentation/digital_pass_screen.dart';
@@ -20,8 +22,8 @@ import '../../tracking/presentation/trip_tracking_screen.dart';
 import '../../trips/data/trip_history_service.dart';
 
 /// Home screen: the day's routes with predicted delays, the offline ticket,
-/// live trip tracking, ticket scanning, the semester bus pass, and the
-/// parent-alerts toggle.
+/// live trip tracking, ticket scanning, the semester bus pass, driver mode
+/// with the day's boarding count, and the parent-alerts toggle.
 ///
 /// Sample routes only in v0.3.0. Predictions learn from trips actually
 /// recorded on this device; the alerts toggle enables local notifications
@@ -168,10 +170,18 @@ class _HomeScreenState extends State<HomeScreen> {
     // refresh when the dashboard pops — nothing to reload here.
   }
 
+  void _openDriverMode() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const DriverModeScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<RouteRepository>();
     final admin = context.watch<AdminRepository>();
+    final attendance = context.watch<AttendanceRepository>();
+    final boardedToday = attendance.boardedTodayCount();
 
     return Scaffold(
       appBar: AppBar(title: const Text(AppConstants.appName)),
@@ -218,6 +228,20 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openAdminDashboard,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.directions_bus),
+              title: const Text('Driver mode'),
+              subtitle: Text(
+                boardedToday == 0
+                    ? 'Mark students boarded with a tap or a QR scan.'
+                    : '$boardedToday student${boardedToday == 1 ? '' : 's'} boarded today',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openDriverMode,
             ),
           ),
           const SizedBox(height: 12),
