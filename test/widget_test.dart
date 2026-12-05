@@ -19,6 +19,10 @@ void main() {
     expect(find.text("Today's routes"), findsOneWidget);
     expect(find.text('Scan ticket (conductor)'), findsOneWidget);
     expect(find.text('My bus pass'), findsOneWidget);
+    expect(find.text('Driver mode'), findsOneWidget);
+    // The driver mode card pushes Route A below the fold in the default
+    // test viewport, like Routes B and C already were.
+    await tester.scrollUntilVisible(find.text('Route A'), 200);
     expect(find.text('Route A'), findsOneWidget);
     // The bus pass card pushes Route B below the fold in the default
     // test viewport, like Route C was already.
