@@ -14,6 +14,7 @@ class AdminStudent {
     required this.routeName,
     this.phone = '',
     this.feePaid = false,
+    this.passSerial = '',
   });
 
   /// Repository-assigned id, e.g. "STU-483920" (see
@@ -38,6 +39,12 @@ class AdminStudent {
   /// True once the office has recorded this student's semester fee as paid.
   final bool feePaid;
 
+  /// The serial of the student's digital bus pass (e.g. "SRP-483920"), as
+  /// typed by the office. Empty when the office has not recorded one — the
+  /// driver can then only match the student by student ID, not by scanning
+  /// the pass QR, which encodes this serial.
+  final String passSerial;
+
   /// "Paid" or "Unpaid", for the dashboard chip.
   String get feeLabel => feePaid ? 'Paid' : 'Unpaid';
 
@@ -49,6 +56,7 @@ class AdminStudent {
     String? routeName,
     String? phone,
     bool? feePaid,
+    String? passSerial,
   }) {
     return AdminStudent(
       id: id ?? this.id,
@@ -58,6 +66,7 @@ class AdminStudent {
       routeName: routeName ?? this.routeName,
       phone: phone ?? this.phone,
       feePaid: feePaid ?? this.feePaid,
+      passSerial: passSerial ?? this.passSerial,
     );
   }
 
@@ -70,6 +79,7 @@ class AdminStudent {
       'routeName': routeName,
       'phone': phone,
       'feePaid': feePaid,
+      'passSerial': passSerial,
     };
   }
 
@@ -82,6 +92,7 @@ class AdminStudent {
       routeName: json['routeName'] as String,
       phone: json['phone'] as String? ?? '',
       feePaid: json['feePaid'] as bool? ?? false,
+      passSerial: json['passSerial'] as String? ?? '',
     );
   }
 }
