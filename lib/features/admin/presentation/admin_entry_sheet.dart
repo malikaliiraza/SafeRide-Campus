@@ -46,6 +46,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
   final _firstController = TextEditingController();
   final _secondController = TextEditingController();
   final _thirdController = TextEditingController();
+  final _fourthController = TextEditingController();
 
   String? _selectedRouteId;
   String? _selectedBusId;
@@ -73,6 +74,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
         _firstController.text = student?.name ?? '';
         _secondController.text = student?.studentId ?? '';
         _thirdController.text = student?.phone ?? '';
+        _fourthController.text = student?.passSerial ?? '';
         _selectedRouteId = student?.routeId;
         _feePaid = student?.feePaid ?? false;
     }
@@ -89,6 +91,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
     _firstController.dispose();
     _secondController.dispose();
     _thirdController.dispose();
+    _fourthController.dispose();
     super.dispose();
   }
 
@@ -168,6 +171,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
             routeName: route.name,
             phone: _thirdController.text.trim(),
             feePaid: _feePaid,
+            passSerial: _fourthController.text.trim(),
           ),
         );
     }
@@ -318,6 +322,14 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
             controller: _thirdController,
             decoration: const InputDecoration(labelText: 'Phone'),
             keyboardType: TextInputType.phone,
+          ),
+          TextFormField(
+            controller: _fourthController,
+            decoration: const InputDecoration(
+              labelText: 'Pass serial (optional)',
+              hintText: 'SRP-483920 — from the student\'s digital bus pass',
+            ),
+            textCapitalization: TextCapitalization.characters,
           ),
           DropdownButtonFormField<String?>(
             initialValue: _selectedRouteId,
