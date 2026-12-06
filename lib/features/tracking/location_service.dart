@@ -63,9 +63,15 @@ class LocationService {
     }
   }
 
+  /// Returns the current position, or null when permission is denied, the
+  /// service is off, or there is no fix. The call never hangs waiting for
+  /// a fix: after 10 seconds it gives up and returns null, so an SOS
+  /// alert raised without GPS still goes out, without a position.
   Future<LiveLocation?> currentPosition() async {
     try {
-      final position = await Geolocator.getCurrentPosition();
+      final position = await Geolocator.getCurrentPosition().timeout(
+        const Duration(seconds: 10),
+      );
       return LiveLocation.fromPosition(position);
     } catch (_) {
       return null;
