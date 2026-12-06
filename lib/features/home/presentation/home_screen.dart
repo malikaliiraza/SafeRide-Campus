@@ -14,6 +14,8 @@ import '../../pass/presentation/digital_pass_screen.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../../routes/domain/delay_predictor.dart';
+import '../../sos/data/sos_repository.dart';
+import '../../sos/presentation/sos_screen.dart';
 import '../../tickets/data/models/campus_ticket.dart';
 import '../../tickets/data/ticket_repository.dart';
 import '../../tickets/presentation/qr_scan_screen.dart';
@@ -176,18 +178,66 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openSos() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SosScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<RouteRepository>();
     final admin = context.watch<AdminRepository>();
     final attendance = context.watch<AttendanceRepository>();
+    final sos = context.watch<SosRepository>();
     final boardedToday = attendance.boardedTodayCount();
+    final activeSos = sos.activeAlert;
 
     return Scaffold(
       appBar: AppBar(title: const Text(AppConstants.appName)),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
+          if (activeSos != null)
+            Card(
+              color: AppTheme.dangerRed,
+              child: ListTile(
+                leading: const Icon(
+                  Icons.warning_amber,
+                  color: Colors.white,
+                ),
+                title: const Text(
+                  'SOS alert active — tap to view',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: Colors.white,
+                ),
+                onTap: _openSos,
+              ),
+            ),
+          if (activeSos != null) const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _openSos,
+              icon: const Icon(Icons.sos),
+              label: const Text(
+                'SOS — Emergency',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.dangerRed,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(56),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: SwitchListTile(
               title: const Text('Parent safe-arrival alerts'),
