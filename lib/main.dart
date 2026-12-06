@@ -7,26 +7,32 @@ import 'features/alerts/domain/parent_alert_service.dart';
 import 'features/attendance/data/attendance_repository.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/routes/data/repositories/route_repository.dart';
+import 'features/sos/data/sos_repository.dart';
+import 'features/sos/domain/sos_notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ParentAlertService.initNotifications();
+  await SosNotificationService.initNotifications();
   final repository = RouteRepository();
   await repository.loadRecordedHistory();
   final adminRepository = AdminRepository();
   await adminRepository.load();
   final attendanceRepository = AttendanceRepository();
   await attendanceRepository.load();
+  final sosRepository = SosRepository();
+  await sosRepository.load();
   runApp(
     SafeRideCampusApp(
       repository: repository,
       adminRepository: adminRepository,
       attendanceRepository: attendanceRepository,
+      sosRepository: sosRepository,
     ),
   );
 }
 
-/// SafeRide Campus v0.5.0 — entry point.
+/// SafeRide Campus v0.6.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
@@ -36,12 +42,15 @@ Future<void> main() async {
 /// transport office's buses, drivers and students live in
 /// [AdminRepository] and are managed from the admin dashboard, and the
 /// driver's boarding attendance for each route lives in
-/// [AttendanceRepository] and is marked from driver mode.
+/// [AttendanceRepository] and is marked from driver mode. SOS emergency
+/// alerts raised from the home screen live in [SosRepository] and fire as
+/// a local notification on this phone.
 class SafeRideCampusApp extends StatelessWidget {
   const SafeRideCampusApp({
     required this.repository,
     required this.adminRepository,
     this.attendanceRepository,
+    this.sosRepository,
     super.key,
   });
 
@@ -52,6 +61,10 @@ class SafeRideCampusApp extends StatelessWidget {
   /// one, so the home screen's boarded-today count always has a provider.
   final AttendanceRepository? attendanceRepository;
 
+  /// SOS alert store; created here when a test or embedder does not pass
+  /// one, so the home screen's SOS banner always has a provider.
+  final SosRepository? sosRepository;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -60,6 +73,9 @@ class SafeRideCampusApp extends StatelessWidget {
         ChangeNotifierProvider<AdminRepository>.value(value: adminRepository),
         ChangeNotifierProvider<AttendanceRepository>.value(
           value: attendanceRepository ?? AttendanceRepository(),
+        ),
+        ChangeNotifierProvider<SosRepository>.value(
+          value: sosRepository ?? SosRepository(),
         ),
       ],
       child: MaterialApp(
