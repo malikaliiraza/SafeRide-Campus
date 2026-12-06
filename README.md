@@ -1,8 +1,12 @@
 # SafeRide Campus
 
-> **v0.5.0** (December 2026). A Flutter app for safe university transport in Pakistan: it predicts campus-bus delays before students leave home, tracks the trip live on GPS, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal. The transport office now manages its buses, drivers and students from an admin dashboard on the same phone, and the driver marks who boarded each route — by tapping the list or scanning the student's pass QR — from driver mode.
+> **v0.6.0** (December 2026). A Flutter app for safe university transport in Pakistan: it predicts campus-bus delays before students leave home, tracks the trip live on GPS, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal. The transport office now manages its buses, drivers and students from an admin dashboard on the same phone, and the driver marks who boarded each route — by tapping the list or scanning the student's pass QR — from driver mode. A big red SOS button on the home screen raises an emergency alert with the reason, route and the phone's GPS position — or "Location unavailable" when GPS fails — and the alert stays active on the home screen until it is resolved or cancelled.
 
 **What makes it different:** most bus apps show a live map. SafeRide Campus is built for Pakistani universities, where campus buses run on fixed routes, mobile signal drops on the road, and parents worry until their child is home. It predicts the delay, not just the location — from trips actually recorded on the phone — and it keeps working offline: the ticket is a QR code stored on the phone, the conductor can scan and validate it with no network, and the safe-arrival alert fires as a notification on the phone.
+
+## What is built now — v0.6.0
+
+- **SOS emergency button:** a big red "SOS — Emergency" button sits near the top of the home screen. Tapping it opens a confirm sheet — the student picks what is happening (Accident, Bus breakdown, Medical, Harassment, Other), optionally a route and a name, and sends. The phone's GPS position is captured best-effort at that moment: when GPS is unavailable the alert still goes out, with "Location unavailable" shown honestly instead of an invented position, and the SOS is never left waiting on a GPS fix (it gives up after 10 seconds). While an alert is active the SOS screen shows it with its reason, route, time, location and elapsed time, plus Cancel (which asks first, for false alarms) and Resolve (help arrived); a red "SOS alert active — tap to view" banner sits at the top of the home screen until the alert is closed. Below is the full alert history, newest first, with Active / Resolved / Cancelled chips. Only one alert can be active at a time — raising another SOS while one is open returns the existing alert instead of a duplicate. The alert is recorded on this device and shown as a local notification on this phone (new `saferide_sos` channel, high importance). Sending it to the university or a parent's own phone needs a backend — that is roadmap, not built yet, and the screen says so.
 
 ## What is built now — v0.5.0
 
@@ -27,6 +31,7 @@
 ## Roadmap
 
 - Live bus location shared with parents (needs a backend feed).
+- SOS alerts delivered to the transport office and parents' own phones (needs a backend).
 - Delay predictor v2 — learned model using time of day, weekday, and weather.
 - Real parent alerts via SMS/push, with opt-in consent per student.
 - Cross-device ticket validation through a shared backend.
