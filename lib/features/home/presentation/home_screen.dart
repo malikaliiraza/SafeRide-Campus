@@ -16,10 +16,12 @@ import '../../routes/data/repositories/route_repository.dart';
 import '../../routes/domain/delay_predictor.dart';
 import '../../sos/data/sos_repository.dart';
 import '../../sos/presentation/sos_screen.dart';
+import '../../map/live_map_screen.dart';
 import '../../tickets/data/models/campus_ticket.dart';
 import '../../tickets/data/ticket_repository.dart';
 import '../../tickets/presentation/qr_scan_screen.dart';
 import '../../tickets/presentation/qr_ticket_screen.dart';
+import '../../tracking/location_service.dart';
 import '../../tracking/presentation/trip_tracking_screen.dart';
 import '../../trips/data/trip_history_service.dart';
 
@@ -42,9 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final TicketRepository _tickets = const TicketRepository();
   final TripHistoryService _history = const TripHistoryService();
     final BusPassRepository _passes = const BusPassRepository();
+  final LocationService _location = const LocationService();
   bool _alertsEnabled = false;
   int _recordedTrips = 0;
     BusPass? _pass;
+  bool? _gpsAvailable;
 
   @override
   void initState() {
@@ -54,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     _refreshTripCount();
         _refreshPass();
+    _refreshGpsStatus();
   }
 
   Future<void> _refreshTripCount() async {
@@ -64,6 +69,16 @@ class _HomeScreenState extends State<HomeScreen> {
       final pass = await _passes.loadPass();
       if (mounted) setState(() => _pass = pass);
     }
+
+  /// Live GPS status for the "Live map" card. This only checks — it
+  /// never requests permission, so opening the home screen does not
+  /// pop a location prompt.
+  Future<void> _refreshGpsStatus() async {
+    final status = await _location.checkStatus();
+    if (mounted) {
+      setState(() => _gpsAvailable = status == LocationStatus.granted);
+    }
+  }
 
   Future<void> _toggleAlerts(bool value) async {
     await _alerts.setAlertsEnabled(value);
@@ -176,6 +191,13 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const DriverModeScreen()),
     );
+  }
+
+  Future<void> _openLiveMap() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const LiveMapScreen()),
+    );
+    await _refreshGpsStatus();
   }
 
   void _openSos() {
@@ -292,6 +314,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openDriverMode,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.map),
+              title: const Text('Live map'),
+              subtitle: Text(
+                _gpsAvailable == null
+                    ? 'Checking GPS…'
+                    : _gpsAvailable!
+                        ? 'GPS available — see your bus on the map.'
+                        : 'GPS unavailable — turn on location to see your bus on the map.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openLiveMap,
             ),
           ),
           const SizedBox(height: 12),
