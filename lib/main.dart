@@ -32,19 +32,20 @@ Future<void> main() async {
   );
 }
 
-/// SafeRide Campus v0.6.0 — entry point.
+/// SafeRide Campus v0.7.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
 /// marked); trips recorded on this device replace the sample delays, live
-/// GPS tracking runs on the trip screen, tickets are issued and validated
-/// on the phone, and parent alerts fire as local notifications. The
-/// transport office's buses, drivers and students live in
-/// [AdminRepository] and are managed from the admin dashboard, and the
-/// driver's boarding attendance for each route lives in
-/// [AttendanceRepository] and is marked from driver mode. SOS emergency
-/// alerts raised from the home screen live in [SosRepository] and fire as
-/// a local notification on this phone.
+/// GPS tracking runs on the trip screen, the live map shows the phone's
+/// own GPS position on OpenStreetMap with the trail of fixes from the
+/// current session, tickets are issued and validated on the phone, and
+/// parent alerts fire as local notifications. The transport office's
+/// buses, drivers and students live in [AdminRepository] and are managed
+/// from the admin dashboard, and the driver's boarding attendance for
+/// each route lives in [AttendanceRepository] and is marked from driver
+/// mode. SOS emergency alerts raised from the home screen live in
+/// [SosRepository] and fire as a local notification on this phone.
 class SafeRideCampusApp extends StatelessWidget {
   const SafeRideCampusApp({
     required this.repository,
