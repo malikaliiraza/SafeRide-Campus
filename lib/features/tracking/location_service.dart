@@ -63,6 +63,28 @@ class LocationService {
     }
   }
 
+  /// Permission/service state without asking the user for anything:
+  /// used by the home screen's "Live map" card so it can show whether
+  /// GPS is available before the student opens the map. Unlike
+  /// [ensurePermission] this never requests permission.
+  Future<LocationStatus> checkStatus() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return LocationStatus.serviceDisabled;
+      }
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        return LocationStatus.denied;
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return LocationStatus.deniedForever;
+      }
+      return LocationStatus.granted;
+    } catch (_) {
+      return LocationStatus.unavailable;
+    }
+  }
+
   /// Returns the current position, or null when permission is denied, the
   /// service is off, or there is no fix. The call never hangs waiting for
   /// a fix: after 10 seconds it gives up and returns null, so an SOS
