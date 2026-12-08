@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_theme.dart';
+import '../../announcements/models/announcement.dart';
+import '../../announcements/presentation/post_announcement_sheet.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_bus.dart';
@@ -12,7 +14,9 @@ import 'admin_entry_sheet.dart';
 /// Admin dashboard for the transport office: the buses, drivers and
 /// students the office has added, plus a read-only overview of the routes.
 ///
-/// All records live on this device only — there is no account or backend.
+/// The megaphone action in the app bar posts an announcement to the
+/// students' feed. All records live on this device only — there is no
+/// account or backend.
 /// The lists start empty; the office adds its own records with the Add
 /// button. Routes shown here are the app's sample routes for now —
 /// custom routes are coming soon.
@@ -105,6 +109,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     await context.read<AdminRepository>().updateStudent(result as AdminStudent);
   }
 
+  Future<void> _postAnnouncement() async {
+    final result = await showModalBottomSheet<Announcement?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const PostAnnouncementSheet(),
+    );
+    if (result == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Announcement posted')),
+    );
+  }
+
   Future<void> _confirmDelete({
     required String label,
     required Future<void> Function() onDelete,
@@ -137,6 +153,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transport office'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.campaign),
+            tooltip: 'Post announcement',
+            onPressed: _postAnnouncement,
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,
