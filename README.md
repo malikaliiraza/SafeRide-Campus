@@ -1,6 +1,10 @@
 # SafeRide Campus
 
-> **v0.7.0** (December 2026). A Flutter app for safe university transport in Pakistan: it predicts campus-bus delays before students leave home, tracks the trip live on GPS, shows the bus on a live map, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal. The transport office now manages its buses, drivers and students from an admin dashboard on the same phone, and the driver marks who boarded each route — by tapping the list or scanning the student's pass QR — from driver mode. A big red SOS button on the home screen raises an emergency alert with the reason, route and the phone's GPS position — or "Location unavailable" when GPS fails — and the alert stays active on the home screen until it is resolved or cancelled.
+> **v0.8.0** (December 2026). A Flutter app for safe university transport in Pakistan: the transport office posts delay alerts and notices that students see in an in-app feed with unread counts; it predicts campus-bus delays before students leave home, tracks the trip live on GPS, shows the bus on a live map, alerts parents the moment their child arrives safely, keeps the semester bus fee record and digital bus pass on the phone, and works offline with a QR ticket when there is no signal. The transport office now manages its buses, drivers and students from an admin dashboard on the same phone, and the driver marks who boarded each route — by tapping the list or scanning the student's pass QR — from driver mode. A big red SOS button on the home screen raises an emergency alert with the reason, route and the phone's GPS position — or "Location unavailable" when GPS fails — and the alert stays active on the home screen until it is resolved or cancelled.
+
+## What is built now — v0.8.0
+
+- **Announcements and delay alerts:** the transport office posts announcements from the admin dashboard — the megaphone action opens a form for the title, message, type (General notice, Delay alert, Route change, Urgent alert) and route (one route, or all routes). Students see them in an "Announcements" feed from the home screen, newest first, with a coloured chip per type, the route when one was picked, and a relative time ("Just now", "5m ago", "Yesterday"). Unread announcements show a bold title with an amber dot, and the home screen's Announcements card shows the unread count with the latest headline ("2 unread — latest: …"). Tapping an announcement marks it read and expands its full text; "Mark all read" clears the rest; each announcement can be deleted after a confirmation. On the first run the feed is seeded with exactly two clearly labelled samples — a sample delay alert for a sample route and a sample general notice — so the feed is not empty before the office posts anything. Everything is on this device only: the office posts on this phone and students read them here. Sending announcements to students' own phones needs a backend and is roadmap, not built yet.
 
 **What makes it different:** most bus apps show a live map. SafeRide Campus is built for Pakistani universities, where campus buses run on fixed routes, mobile signal drops on the road, and parents worry until their child is home. It predicts the delay, not just the location — from trips actually recorded on the phone — and it keeps working offline: the ticket is a QR code stored on the phone, the conductor can scan and validate it with no network, and the safe-arrival alert fires as a notification on the phone.
 
@@ -34,6 +38,7 @@
 
 ## Roadmap
 
+- Announcements delivered to students' own phones (needs a backend).
 - Live bus location shared with parents (needs a backend feed).
 - SOS alerts delivered to the transport office and parents' own phones (needs a backend).
 - Delay predictor v2 — learned model using time of day, weekday, and weather.
