@@ -6,6 +6,8 @@ import '../../../core/app_theme.dart';
 import '../../admin/data/admin_repository.dart';
 import '../../admin/presentation/admin_dashboard_screen.dart';
 import '../../alerts/domain/parent_alert_service.dart';
+import '../../announcements/data/announcement_repository.dart';
+import '../../announcements/presentation/announcements_screen.dart';
 import '../../attendance/data/attendance_repository.dart';
 import '../../attendance/presentation/driver_mode_screen.dart';
 import '../../pass/data/bus_pass_repository.dart';
@@ -206,12 +208,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openAnnouncements() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AnnouncementsScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repository = context.watch<RouteRepository>();
     final admin = context.watch<AdminRepository>();
     final attendance = context.watch<AttendanceRepository>();
     final sos = context.watch<SosRepository>();
+    final announcements = context.watch<AnnouncementRepository>();
     final boardedToday = attendance.boardedTodayCount();
     final activeSos = sos.activeAlert;
 
@@ -330,6 +341,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openLiveMap,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.campaign),
+              title: const Text('Announcements'),
+              subtitle: Text(
+                announcements.announcements.isEmpty
+                    ? 'No announcements yet'
+                    : announcements.unreadCount > 0
+                        ? '${announcements.unreadCount} unread — latest: ${announcements.announcements.first.title}'
+                        : 'All caught up — latest: ${announcements.announcements.first.title}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openAnnouncements,
             ),
           ),
           const SizedBox(height: 12),
