@@ -79,6 +79,10 @@ class RouteRepository extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
+  /// All trips recorded on this device, newest last — the admin
+  /// reports screen reads them from here.
+  Future<List<RecordedTrip>> recordedTrips() => _history.allTrips();
+
   /// Records a trip completed on this device: persists it, then folds its
   /// delay into the route's history so the next prediction learns from it.
   Future<void> recordCompletedTrip(RecordedTrip trip) async {
