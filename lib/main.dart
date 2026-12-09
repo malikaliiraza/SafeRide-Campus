@@ -36,7 +36,7 @@ Future<void> main() async {
   );
 }
 
-/// SafeRide Campus v0.8.0 — entry point.
+/// SafeRide Campus v0.9.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
@@ -52,7 +52,9 @@ Future<void> main() async {
 /// [SosRepository] and fire as a local notification on this phone. The
 /// transport office's announcements live in [AnnouncementRepository] and
 /// are posted from the admin dashboard and read in the announcements
-/// feed, with unread counts on the home screen.
+/// feed, with unread counts on the home screen. Admin reports
+/// summarise the boarding records and recorded trips per route for a
+/// chosen period, and can be shared as CSV from the admin dashboard.
 class SafeRideCampusApp extends StatelessWidget {
   const SafeRideCampusApp({
     required this.repository,
