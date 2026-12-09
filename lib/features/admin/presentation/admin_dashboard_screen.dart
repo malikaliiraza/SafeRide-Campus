@@ -10,6 +10,7 @@ import '../models/admin_bus.dart';
 import '../models/admin_driver.dart';
 import '../models/admin_student.dart';
 import 'admin_entry_sheet.dart';
+import 'admin_reports_screen.dart';
 
 /// Admin dashboard for the transport office: the buses, drivers and
 /// students the office has added, plus a read-only overview of the routes.
@@ -154,6 +155,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       appBar: AppBar(
         title: const Text('Transport office'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.bar_chart),
+            tooltip: 'Reports',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AdminReportsScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.campaign),
             tooltip: 'Post announcement',
