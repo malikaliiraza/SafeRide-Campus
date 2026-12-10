@@ -10,6 +10,8 @@ import '../../announcements/data/announcement_repository.dart';
 import '../../announcements/presentation/announcements_screen.dart';
 import '../../attendance/data/attendance_repository.dart';
 import '../../attendance/presentation/driver_mode_screen.dart';
+import '../../branding/data/university_profile_repository.dart';
+import '../../branding/presentation/university_header.dart';
 import '../../pass/data/bus_pass_repository.dart';
 import '../../pass/models/bus_pass.dart';
 import '../../pass/presentation/digital_pass_screen.dart';
@@ -223,6 +225,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final attendance = context.watch<AttendanceRepository>();
     final sos = context.watch<SosRepository>();
     final announcements = context.watch<AnnouncementRepository>();
+    final universityProfile =
+        context.watch<UniversityProfileRepository>().profile;
     final boardedToday = attendance.boardedTodayCount();
     final activeSos = sos.activeAlert;
 
@@ -231,6 +235,13 @@ class _HomeScreenState extends State<HomeScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: UniversityHeader(profile: universityProfile),
+            ),
+          ),
+          const SizedBox(height: 12),
           if (activeSos != null)
             Card(
               color: AppTheme.dangerRed,
