@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/app_theme.dart';
+import '../../branding/data/university_profile_repository.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/bus_pass_repository.dart';
@@ -298,6 +299,8 @@ class _PassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final universityProfile =
+        context.watch<UniversityProfileRepository>().profile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -306,6 +309,12 @@ class _PassCard extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
+                Text(
+                  universityProfile.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
                 QrImageView(
                   data: pass.serial,
                   version: QrVersions.auto,
