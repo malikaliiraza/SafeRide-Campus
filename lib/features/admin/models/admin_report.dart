@@ -329,12 +329,13 @@ class AdminReport {
     return percent == null ? '' : percent.toStringAsFixed(1);
   }
 
-  /// The report as CSV: a title, the period and generation date, an
-  /// Attendance section and a Delays section. Share it with the device
-  /// share sheet — it opens in any spreadsheet app.
-  String toCsv() {
+  /// The report as CSV: a title, the university, the period and
+  /// generation date, an Attendance section and a Delays section. Share
+  /// it with the device share sheet — it opens in any spreadsheet app.
+  String toCsv({required String universityName}) {
     final lines = <String>[
       'SafeRide Campus admin report',
+      'University: $universityName',
       'Period: ${period.label}',
       'Generated: ${_dateKey(generatedAt)}',
       '',
