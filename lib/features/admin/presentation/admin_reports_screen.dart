@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/app_theme.dart';
 import '../../attendance/data/attendance_repository.dart';
+import '../../branding/data/university_profile_repository.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../../trips/data/models/recorded_trip.dart';
 import '../data/admin_repository.dart';
@@ -60,10 +61,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
 
   Future<void> _shareReport() async {
     final report = _buildReport();
+    final universityName =
+        context.read<UniversityProfileRepository>().profile.name;
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text: report.toCsv(),
+          text: report.toCsv(universityName: universityName),
           subject: 'SafeRide Campus admin report',
         ),
       );

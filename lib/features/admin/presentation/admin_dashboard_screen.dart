@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../core/app_theme.dart';
 import '../../announcements/models/announcement.dart';
 import '../../announcements/presentation/post_announcement_sheet.dart';
+import '../../branding/data/university_profile_repository.dart';
+import '../../branding/presentation/university_branding_screen.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_bus.dart';
@@ -150,6 +152,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget build(BuildContext context) {
     final admin = context.watch<AdminRepository>();
     final routes = context.watch<RouteRepository>();
+    final universityProfile =
+        context.watch<UniversityProfileRepository>().profile;
 
     return Scaffold(
       appBar: AppBar(
@@ -204,6 +208,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               const SizedBox(width: 8),
               _CountCard(label: 'Routes', count: routes.routes.length),
             ],
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: universityProfile.brandColor,
+                child: Text(
+                  universityProfile.monogram,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              title: Text(universityProfile.name),
+              subtitle: Text(
+                '${universityProfile.tagline} — Tap to edit branding',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UniversityBrandingScreen(),
+                  ),
+                );
+              },
+            ),
           ),
           const SizedBox(height: 12),
           const Card(
