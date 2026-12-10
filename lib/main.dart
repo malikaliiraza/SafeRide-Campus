@@ -6,6 +6,7 @@ import 'features/admin/data/admin_repository.dart';
 import 'features/alerts/domain/parent_alert_service.dart';
 import 'features/announcements/data/announcement_repository.dart';
 import 'features/attendance/data/attendance_repository.dart';
+import 'features/branding/data/university_profile_repository.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/routes/data/repositories/route_repository.dart';
 import 'features/sos/data/sos_repository.dart';
@@ -25,6 +26,8 @@ Future<void> main() async {
   await sosRepository.load();
   final announcementRepository = AnnouncementRepository();
   await announcementRepository.load();
+  final universityProfileRepository = UniversityProfileRepository();
+  await universityProfileRepository.load();
   runApp(
     SafeRideCampusApp(
       repository: repository,
@@ -32,11 +35,12 @@ Future<void> main() async {
       attendanceRepository: attendanceRepository,
       sosRepository: sosRepository,
       announcementRepository: announcementRepository,
+      universityProfileRepository: universityProfileRepository,
     ),
   );
 }
 
-/// SafeRide Campus v0.9.0 — entry point.
+/// SafeRide Campus v0.10.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
@@ -55,6 +59,10 @@ Future<void> main() async {
 /// feed, with unread counts on the home screen. Admin reports
 /// summarise the boarding records and recorded trips per route for a
 /// chosen period, and can be shared as CSV from the admin dashboard.
+/// The university's own name, tagline and brand colour live in
+/// [UniversityProfileRepository] and are edited from the admin
+/// dashboard, so any university can brand the app in-app instead of
+/// the app being hard-coded to one campus.
 class SafeRideCampusApp extends StatelessWidget {
   const SafeRideCampusApp({
     required this.repository,
@@ -62,6 +70,7 @@ class SafeRideCampusApp extends StatelessWidget {
     this.attendanceRepository,
     this.sosRepository,
     this.announcementRepository,
+    this.universityProfileRepository,
     super.key,
   });
 
@@ -81,6 +90,11 @@ class SafeRideCampusApp extends StatelessWidget {
   /// provider.
   final AnnouncementRepository? announcementRepository;
 
+  /// University profile store; created here when a test or embedder does
+  /// not pass one, so the home screen's university header always has a
+  /// provider.
+  final UniversityProfileRepository? universityProfileRepository;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -95,6 +109,10 @@ class SafeRideCampusApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<AnnouncementRepository>.value(
           value: announcementRepository ?? AnnouncementRepository(),
+        ),
+        ChangeNotifierProvider<UniversityProfileRepository>.value(
+          value:
+              universityProfileRepository ?? UniversityProfileRepository(),
         ),
       ],
       child: MaterialApp(
