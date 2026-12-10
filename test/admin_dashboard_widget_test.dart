@@ -6,6 +6,7 @@ import 'package:saferide_campus/features/admin/models/admin_bus.dart';
 import 'package:saferide_campus/features/admin/models/admin_driver.dart';
 import 'package:saferide_campus/features/admin/models/admin_student.dart';
 import 'package:saferide_campus/features/admin/presentation/admin_dashboard_screen.dart';
+import 'package:saferide_campus/features/branding/data/university_profile_repository.dart';
 import 'package:saferide_campus/features/routes/data/repositories/route_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,6 +49,9 @@ void main() {
             value: RouteRepository(),
           ),
           ChangeNotifierProvider<AdminRepository>.value(value: admin),
+          ChangeNotifierProvider<UniversityProfileRepository>.value(
+            value: UniversityProfileRepository(),
+          ),
         ],
         child: const MaterialApp(home: AdminDashboardScreen()),
       ),
@@ -113,7 +117,15 @@ void main() {
     await admin.addStudent(student);
     await pumpDashboard(tester, admin);
 
-    await tester.ensureVisible(find.text('1 student(s) • Departs 7:30 AM'));
+    // The university branding card pushes the routes section below the
+    // fold in the default test viewport, so scroll to it first. The
+    // dashboard has several Scrollables (the tab lists), so name the
+    // outer one — the first in tree order — as the scrollable.
+    await tester.scrollUntilVisible(
+      find.text('1 student(s) • Departs 7:30 AM'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Routes'), findsWidgets);
     expect(

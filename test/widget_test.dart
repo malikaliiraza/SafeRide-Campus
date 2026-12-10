@@ -16,13 +16,18 @@ void main() {
 
     expect(find.text('SafeRide Campus'), findsWidgets);
     expect(find.text('Parent safe-arrival alerts'), findsOneWidget);
+    // The university header card pushes "My bus pass" below the fold in
+    // the default test viewport, like Routes B and C already were — so
+    // scroll to it before scrolling further down to "Today's routes".
+    await tester.scrollUntilVisible(find.text('My bus pass'), 200);
+    expect(find.text('My bus pass'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Driver mode'), 200);
+    expect(find.text('Driver mode'), findsOneWidget);
     // The SOS card pushes "Today's routes" below the fold in the default
     // test viewport, like Routes B and C already were.
     await tester.scrollUntilVisible(find.text("Today's routes"), 200);
     expect(find.text("Today's routes"), findsOneWidget);
     expect(find.text('Scan ticket (conductor)'), findsOneWidget);
-    expect(find.text('My bus pass'), findsOneWidget);
-    expect(find.text('Driver mode'), findsOneWidget);
     // The driver mode card pushes Route A below the fold in the default
     // test viewport, like Routes B and C already were.
     await tester.scrollUntilVisible(find.text('Route A'), 200);

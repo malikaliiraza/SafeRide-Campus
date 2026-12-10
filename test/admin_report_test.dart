@@ -331,8 +331,10 @@ void main() {
     });
 
     test('CSV still has its title and both section headers', () {
-      final csv = build().toCsv();
+      final csv =
+          build().toCsv(universityName: 'Riphah International University');
       expect(csv, contains('SafeRide Campus admin report'));
+      expect(csv, contains('University: Riphah International University'));
       expect(csv, contains('Period: All time'));
       expect(csv, contains('Generated: 2026-12-09'));
       expect(csv, contains('Attendance'));
@@ -376,7 +378,8 @@ void main() {
           trip(dateIso: '2026-12-08', delay: 5),
         ],
         period: ReportPeriod.today,
-      ).toCsv();
+      ).toCsv(universityName: 'Riphah International University');
+      expect(csv, contains('University: Riphah International University'));
       expect(csv, contains('Period: Today'));
       expect(csv, contains('Route A,4,3,75.0,3,1,2'));
       expect(csv, contains('Route A,1,1,0.0,0'));
@@ -386,7 +389,7 @@ void main() {
       final csv = build(
         routesArg: <BusRoute>[routeComma],
         period: ReportPeriod.allTime,
-      ).toCsv();
+      ).toCsv(universityName: 'Riphah International University');
       expect(csv, contains('"Route C, North",0,0,,0,0,0'));
       expect(csv, contains('"Route C, North",0,0,,'));
     });

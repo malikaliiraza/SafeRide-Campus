@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:saferide_campus/features/admin/data/admin_repository.dart';
+import 'package:saferide_campus/features/branding/data/university_profile_repository.dart';
 import 'package:saferide_campus/features/pass/models/bus_pass.dart';
 import 'package:saferide_campus/features/pass/presentation/digital_pass_screen.dart';
 import 'package:saferide_campus/features/routes/data/repositories/route_repository.dart';
@@ -17,8 +18,15 @@ void main() {
 
   Future<void> pumpPassScreen(WidgetTester tester) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider<RouteRepository>.value(
-        value: RouteRepository(),
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<RouteRepository>.value(
+            value: RouteRepository(),
+          ),
+          ChangeNotifierProvider<UniversityProfileRepository>.value(
+            value: UniversityProfileRepository(),
+          ),
+        ],
         child: const MaterialApp(home: DigitalPassScreen()),
       ),
     );
