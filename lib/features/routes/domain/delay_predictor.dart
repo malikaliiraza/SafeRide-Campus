@@ -1,5 +1,6 @@
 import '../data/models/bus_route.dart';
 import '../../../../core/app_constants.dart';
+import '../../../../core/app_localization.dart';
 
 /// How much history the prediction rests on.
 enum DelayConfidence { none, low, medium, high }
@@ -21,10 +22,11 @@ class DelayPrediction {
   bool get isDelayed =>
       predictedDelayMinutes >= AppConstants.delayedThresholdMinutes;
 
+  /// The badge label for a route card — in the app's current language.
   String get label {
-    if (predictedDelayMinutes <= 0) return 'On time';
-    if (isOnTime) return 'On time (about $predictedDelayMinutes min late)';
-    return 'Delayed about $predictedDelayMinutes min';
+    return AppLocalizations.current.delayPredictionLabel(
+      predictedDelayMinutes,
+    );
   }
 }
 
