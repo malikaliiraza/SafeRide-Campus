@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../alerts/domain/parent_alert_service.dart';
 import '../../routes/data/models/bus_route.dart';
@@ -71,9 +72,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
     final first = await _location.currentPosition();
     if (first != null && mounted) _onFix(first);
     _subscription = _location.positionStream().listen(
-      _onFix,
-      onError: (_) {},
-    );
+          _onFix,
+          onError: (_) {},
+        );
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _boardedAt == null) return;
       setState(() {
@@ -94,10 +95,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
   }
 
   String _formatTime(DateTime time) {
-    final hour24 = time.hour;
-    final period = hour24 >= 12 ? 'PM' : 'AM';
-    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
-    return '$hour12:${time.minute.toString().padLeft(2, '0')} $period';
+    return AppLocalizations.current.time12h(time);
   }
 
   String _formatElapsed(Duration elapsed) {
@@ -157,25 +155,22 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
     super.dispose();
   }
 
-  String get _statusText {
+  String _statusText(AppLocalizations l10n) {
     return switch (_status) {
-      LocationStatus.granted => 'GPS live — tracking your trip.',
-      LocationStatus.denied =>
-        'Location permission denied — manual mode: the trip is still recorded, without a location trail.',
-      LocationStatus.deniedForever =>
-        'Location permission is off for this app — manual mode: the trip is still recorded, without a location trail.',
-      LocationStatus.serviceDisabled =>
-        'Location services are off — manual mode: the trip is still recorded, without a location trail.',
-      LocationStatus.unavailable =>
-        'GPS unavailable on this device — manual mode: the trip is still recorded, without a location trail.',
-      null => 'Starting GPS…',
+      LocationStatus.granted => l10n.gpsLive,
+      LocationStatus.denied => l10n.gpsDeniedManual,
+      LocationStatus.deniedForever => l10n.gpsOffManual,
+      LocationStatus.serviceDisabled => l10n.gpsServicesOffManual,
+      LocationStatus.unavailable => l10n.gpsUnavailableManual,
+      null => l10n.startingGps,
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Live trip — ${widget.route.name}')),
+      appBar: AppBar(title: Text(l10n.liveTrip(widget.route.name))),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
@@ -191,7 +186,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Scheduled departure ${widget.route.departureLabel}',
+                    l10n.scheduledDeparture(widget.route.departureLabel),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -205,7 +200,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
                             : AppTheme.alertAmber,
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_statusText)),
+                      Expanded(child: Text(_statusText(l10n))),
                     ],
                   ),
                 ],
@@ -215,21 +210,20 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
           const SizedBox(height: 16),
           if (!_finished) ...[
             _StatRow(
-              label: 'Distance travelled',
+              label: l10n.distanceTravelled,
               value: GeoMath.formatDistance(_distanceTravelledMeters),
             ),
-            _StatRow(label: 'GPS fixes', value: '$_fixes'),
-            _StatRow(label: 'Elapsed', value: _formatElapsed(_elapsed)),
+            _StatRow(label: l10n.gpsFixes, value: '$_fixes'),
+            _StatRow(label: l10n.elapsed, value: _formatElapsed(_elapsed)),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _saving ? null : _arrive,
               icon: const Icon(Icons.flag),
-              label: Text(_saving ? 'Recording…' : "I've arrived"),
+              label: Text(_saving ? l10n.recording : l10n.iveArrived),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Arrival records how late the bus left vs the scheduled '
-              'departure, so the next delay prediction learns from this trip.',
+            Text(
+              l10n.arrivalNote,
               textAlign: TextAlign.center,
             ),
           ],
@@ -240,32 +234,32 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Arrived safely',
-                      style: TextStyle(
+                    Text(
+                      l10n.arrivedSafely,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text('Arrived at ${_arrivalLabel ?? ''}.'),
+                    Text(l10n.arrivedAt(_arrivalLabel ?? '')),
                     Text(
-                      'Delay recorded: '
-                      '${_recordedDelayMinutes ?? 0} min late vs the '
-                      '${widget.route.departureLabel} schedule.',
+                      l10n.delayRecorded(
+                        _recordedDelayMinutes ?? 0,
+                        widget.route.departureLabel,
+                      ),
                     ),
                     Text(
-                      'Distance travelled: '
-                      '${GeoMath.formatDistance(_distanceTravelledMeters)} '
-                      'over $_fixes GPS fixes.',
+                      l10n.distanceTravelledSummary(
+                        GeoMath.formatDistance(_distanceTravelledMeters),
+                        _fixes,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       _parentNotified
-                          ? 'Parent alert sent as a notification on this phone.'
-                          : 'Parent alert recorded (notifications need '
-                              'alerts on, and Android/iOS — on web it is '
-                              'recorded in-app).',
+                          ? l10n.parentAlertSent
+                          : l10n.parentAlertRecorded,
                     ),
                   ],
                 ),
@@ -274,7 +268,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
+              child: Text(l10n.done),
             ),
           ],
         ],
