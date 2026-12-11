@@ -67,7 +67,8 @@ void main() {
     expect(find.text('Transport office'), findsOneWidget);
     expect(find.text('Buses'), findsWidgets);
     expect(
-      find.text('No buses yet — the transport office adds them with the Add button.'),
+      find.text(
+          'No buses yet — the transport office adds them with the Add button.'),
       findsOneWidget,
     );
     expect(find.text('Records stay on this device'), findsOneWidget);
@@ -122,7 +123,7 @@ void main() {
     // dashboard has several Scrollables (the tab lists), so name the
     // outer one — the first in tree order — as the scrollable.
     await tester.scrollUntilVisible(
-      find.text('1 student(s) • Departs 7:30 AM'),
+      find.text('1 student • Departs 7:30 AM'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -134,7 +135,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('1 student(s) • Departs 7:30 AM'), findsOneWidget);
-    expect(find.text('0 student(s) • Departs 8:00 AM'), findsOneWidget);
+    expect(find.text('1 student • Departs 7:30 AM'), findsOneWidget);
+    expect(find.text('0 students • Departs 8:00 AM'), findsOneWidget);
   });
 }

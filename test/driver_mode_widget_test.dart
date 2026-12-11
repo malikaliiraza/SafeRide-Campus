@@ -184,6 +184,9 @@ void main() {
     );
     await tester.pump();
 
+    // The language switcher card at the top pushes the Driver mode card
+    // below the fold in the default test viewport, so scroll to it first.
+    await tester.scrollUntilVisible(find.text('Driver mode'), 200);
     expect(find.text('Driver mode'), findsOneWidget);
     await tester.tap(find.text('Driver mode'));
     await tester.pumpAndSettle();
