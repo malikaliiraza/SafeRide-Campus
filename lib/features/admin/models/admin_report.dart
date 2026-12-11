@@ -1,4 +1,5 @@
 import '../../attendance/models/boarding_record.dart';
+import '../../../core/app_localization.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../trips/data/models/recorded_trip.dart';
 import '../models/admin_student.dart';
@@ -14,12 +15,15 @@ enum ReportPeriod {
   last7Days,
   allTime;
 
-  /// Human label shown on the period chips and in the CSV header.
+  /// Human label shown on the period chips — in the app's current
+  /// language. The CSV export keeps the English label (see [AdminReport
+  /// .toCsv]) so the file opens cleanly in any spreadsheet.
   String get label {
+    final l10n = AppLocalizations.current;
     return switch (this) {
-      ReportPeriod.today => 'Today',
-      ReportPeriod.last7Days => 'Last 7 days',
-      ReportPeriod.allTime => 'All time',
+      ReportPeriod.today => l10n.today,
+      ReportPeriod.last7Days => l10n.last7Days,
+      ReportPeriod.allTime => l10n.allTime,
     };
   }
 
@@ -182,13 +186,10 @@ class AdminReport {
           .toList(growable: false);
       final enrolled =
           students.where((student) => student.routeId == route.id).length;
-      final uniqueBoarded = routeRecords
-          .map((record) => record.studentId)
-          .toSet()
-          .length;
-      final scanBoardings = routeRecords
-          .where((record) => record.method == 'scan')
-          .length;
+      final uniqueBoarded =
+          routeRecords.map((record) => record.studentId).toSet().length;
+      final scanBoardings =
+          routeRecords.where((record) => record.method == 'scan').length;
       return RouteAttendanceRow(
         routeId: route.id,
         routeName: route.name,
@@ -197,9 +198,8 @@ class AdminReport {
         uniqueBoarded: uniqueBoarded,
         scanBoardings: scanBoardings,
         manualBoardings: routeRecords.length - scanBoardings,
-        attendancePercent: enrolled == 0
-            ? null
-            : _round1(uniqueBoarded / enrolled * 100),
+        attendancePercent:
+            enrolled == 0 ? null : _round1(uniqueBoarded / enrolled * 100),
       );
     }).toList(growable: false);
 
@@ -207,9 +207,8 @@ class AdminReport {
       final routeTrips = periodTrips
           .where((trip) => trip.routeId == route.id)
           .toList(growable: false);
-      final onTime = routeTrips
-          .where((trip) => trip.actualDelayMinutes == 0)
-          .length;
+      final onTime =
+          routeTrips.where((trip) => trip.actualDelayMinutes == 0).length;
       final totalDelay = routeTrips.fold<int>(
         0,
         (sum, trip) => sum + trip.actualDelayMinutes,
@@ -219,14 +218,13 @@ class AdminReport {
         routeName: route.name,
         trips: routeTrips.length,
         onTimeTrips: onTime,
-        averageDelayMinutes: routeTrips.isEmpty
-            ? null
-            : _round1(totalDelay / routeTrips.length),
+        averageDelayMinutes:
+            routeTrips.isEmpty ? null : _round1(totalDelay / routeTrips.length),
         worstDelayMinutes: routeTrips.isEmpty
             ? null
             : routeTrips
-                  .map((trip) => trip.actualDelayMinutes)
-                  .reduce((a, b) => a > b ? a : b),
+                .map((trip) => trip.actualDelayMinutes)
+                .reduce((a, b) => a > b ? a : b),
       );
     }).toList(growable: false);
 
@@ -234,9 +232,8 @@ class AdminReport {
       0,
       (sum, trip) => sum + trip.actualDelayMinutes,
     );
-    final totalOnTime = periodTrips
-        .where((trip) => trip.actualDelayMinutes == 0)
-        .length;
+    final totalOnTime =
+        periodTrips.where((trip) => trip.actualDelayMinutes == 0).length;
 
     return AdminReport._(
       period: period,
@@ -244,21 +241,16 @@ class AdminReport {
       attendanceRows: attendanceRows,
       delayRows: delayRows,
       totalBoardings: periodRecords.length,
-      uniqueStudentsBoarded: periodRecords
-          .map((record) => record.studentId)
-          .toSet()
-          .length,
-      scanBoardings: periodRecords
-          .where((record) => record.method == 'scan')
-          .length,
-      manualBoardings: periodRecords
-          .where((record) => record.method != 'scan')
-          .length,
+      uniqueStudentsBoarded:
+          periodRecords.map((record) => record.studentId).toSet().length,
+      scanBoardings:
+          periodRecords.where((record) => record.method == 'scan').length,
+      manualBoardings:
+          periodRecords.where((record) => record.method != 'scan').length,
       totalTrips: periodTrips.length,
       onTimeTrips: totalOnTime,
-      overallAverageDelay: periodTrips.isEmpty
-          ? null
-          : _round1(totalDelay / periodTrips.length),
+      overallAverageDelay:
+          periodTrips.isEmpty ? null : _round1(totalDelay / periodTrips.length),
       overallOnTimePercent: periodTrips.isEmpty
           ? null
           : _round1(totalOnTime / periodTrips.length * 100),
@@ -317,9 +309,7 @@ class AdminReport {
   /// A CSV cell: route names containing a comma (or a quote) are wrapped
   /// in double quotes, with inner quotes doubled.
   static String _cell(String value) {
-    if (value.contains(',') ||
-        value.contains('"') ||
-        value.contains('\n')) {
+    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;
@@ -332,11 +322,22 @@ class AdminReport {
   /// The report as CSV: a title, the university, the period and
   /// generation date, an Attendance section and a Delays section. Share
   /// it with the device share sheet — it opens in any spreadsheet app.
+  ///
+  /// The CSV is always written in English (headers, section titles and
+  /// the period label come from [AppLocalizations.englishInstance]), so
+  /// the file stays comparable across phones whatever language the app
+  /// is showing.
   String toCsv({required String universityName}) {
+    const l10n = AppLocalizations.englishInstance;
+    final periodLabel = switch (period) {
+      ReportPeriod.today => l10n.today,
+      ReportPeriod.last7Days => l10n.last7Days,
+      ReportPeriod.allTime => l10n.allTime,
+    };
     final lines = <String>[
       'SafeRide Campus admin report',
       'University: $universityName',
-      'Period: ${period.label}',
+      'Period: $periodLabel',
       'Generated: ${_dateKey(generatedAt)}',
       '',
       'Attendance',

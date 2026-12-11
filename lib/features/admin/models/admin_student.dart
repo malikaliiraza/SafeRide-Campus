@@ -1,3 +1,5 @@
+import '../../../core/app_localization.dart';
+
 /// A student registered with the transport office.
 ///
 /// Records are added by the office itself — the app never bundles real
@@ -45,8 +47,12 @@ class AdminStudent {
   /// the pass QR, which encodes this serial.
   final String passSerial;
 
-  /// "Paid" or "Unpaid", for the dashboard chip.
-  String get feeLabel => feePaid ? 'Paid' : 'Unpaid';
+  /// "Paid" or "Unpaid", for the dashboard chip — in the app's current
+  /// language.
+  String get feeLabel {
+    final l10n = AppLocalizations.current;
+    return feePaid ? l10n.feePaid : l10n.feeUnpaidLabel;
+  }
 
   AdminStudent copyWith({
     String? id,

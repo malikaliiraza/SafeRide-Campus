@@ -1,3 +1,5 @@
+import '../../../core/app_localization.dart';
+
 /// A bus the transport office manages.
 ///
 /// Records are added by the office itself — the app never bundles real
@@ -35,8 +37,12 @@ class AdminBus {
   /// listed, so the office keeps the record.
   final bool isActive;
 
-  /// "Active" or "Inactive", for the dashboard chip.
-  String get statusLabel => isActive ? 'Active' : 'Inactive';
+  /// "Active" or "Inactive", for the dashboard chip — in the app's
+  /// current language.
+  String get statusLabel {
+    final l10n = AppLocalizations.current;
+    return isActive ? l10n.busStatusActive : l10n.busStatusInactive;
+  }
 
   AdminBus copyWith({
     String? id,
