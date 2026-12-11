@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../data/university_profile_repository.dart';
 import '../models/university_profile.dart';
 import 'university_header.dart';
@@ -20,8 +21,7 @@ class UniversityBrandingScreen extends StatefulWidget {
       _UniversityBrandingScreenState();
 }
 
-class _UniversityBrandingScreenState
-    extends State<UniversityBrandingScreen> {
+class _UniversityBrandingScreenState extends State<UniversityBrandingScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _taglineController;
   late String _selectedColorKey;
@@ -73,28 +73,27 @@ class _UniversityBrandingScreenState
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     messenger.showSnackBar(
-      const SnackBar(content: Text('University branding saved')),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).brandingSaved),
+      ),
     );
   }
 
   Future<void> _reset() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Reset university branding?'),
-        content: const Text(
-          'This restores the default profile — Riphah International '
-          'University, Sahiwal Campus — and clears the branding saved '
-          'on this phone.',
-        ),
+        title: Text(l10n.resetBrandingTitle),
+        content: Text(l10n.resetBrandingBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(l10n.keepIt),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Reset'),
+            child: Text(l10n.reset),
           ),
         ],
       ),
@@ -111,16 +110,17 @@ class _UniversityBrandingScreenState
     });
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('University branding reset to the default'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).brandingReset),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('University branding')),
+      appBar: AppBar(title: Text(l10n.universityBranding)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -131,17 +131,13 @@ class _UniversityBrandingScreenState
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Set your university name, tagline and brand colour. The '
-            'name shows on the home screen, the admin dashboard, the '
-            'digital bus pass and the report CSVs.',
-          ),
+          Text(l10n.brandingIntro),
           const SizedBox(height: 16),
           TextField(
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
-              labelText: 'University name',
+              labelText: l10n.universityName,
               border: const OutlineInputBorder(),
               errorText: _nameError,
             ),
@@ -154,15 +150,15 @@ class _UniversityBrandingScreenState
           TextField(
             controller: _taglineController,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Tagline (e.g. campus name)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.taglineHint,
+              border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),
           Text(
-            'Brand colour',
+            l10n.brandColour,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -172,13 +168,11 @@ class _UniversityBrandingScreenState
             children: [
               for (final entry in UniversityProfile.brandColors.entries)
                 ChoiceChip(
-                  label: Text(entry.value.label),
+                  label: Text(l10n.brandColorName(entry.key)),
                   selected: _selectedColorKey == entry.key,
-                  selectedColor: entry.value.color,
+                  selectedColor: entry.value,
                   labelStyle: TextStyle(
-                    color: _selectedColorKey == entry.key
-                        ? Colors.white
-                        : null,
+                    color: _selectedColorKey == entry.key ? Colors.white : null,
                     fontWeight: _selectedColorKey == entry.key
                         ? FontWeight.w600
                         : FontWeight.normal,
@@ -196,12 +190,12 @@ class _UniversityBrandingScreenState
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: _save,
-            child: const Text('Save branding'),
+            child: Text(l10n.saveBranding),
           ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: _reset,
-            child: const Text('Reset to default'),
+            child: Text(l10n.resetToDefault),
           ),
         ],
       ),
