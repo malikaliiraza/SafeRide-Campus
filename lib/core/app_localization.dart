@@ -1,0 +1,1652 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The languages SafeRide Campus speaks: English and Urdu.
+///
+/// Urdu strings render inside the existing left-to-right layout — the app
+/// does not switch to a right-to-left layout (the same approach as
+/// Hisaab Kitaab). Urdu text itself still reads right-to-left inside its
+/// own runs, as Flutter renders it; only the surrounding layout stays LTR.
+enum AppLanguage {
+  english('en', 'English'),
+  urdu('ur', 'اردو');
+
+  const AppLanguage(this.code, this.nativeName);
+
+  /// The BCP 47 code stored in [LanguageService.storageKey].
+  final String code;
+
+  /// How the language names itself in its own script.
+  final String nativeName;
+
+  /// The language for a stored code, or null when the code is unknown or
+  /// corrupt — callers fall back to English.
+  static AppLanguage? fromCode(String? code) {
+    if (code == null) return null;
+    for (final language in AppLanguage.values) {
+      if (language.code == code) return language;
+    }
+    return null;
+  }
+}
+
+/// Every user-visible string in the app, in English and Urdu.
+///
+/// Screens read the strings for the current language through
+/// [AppLocalizations.of] (a widget) or [AppLocalizations.current] (plain
+/// Dart code such as model label getters and notification text, which have
+/// no [BuildContext]). [LanguageService] keeps [current] in sync whenever
+/// the user switches language.
+///
+/// Strings with values inside them live here as `{placeholder}` templates
+/// and are filled by the small methods below — screens never concatenate
+/// literals around a number or a name, so translators (and Urdu word
+/// order) stay in control of the whole sentence.
+class AppLocalizations {
+  const AppLocalizations(this.language);
+
+  final AppLanguage language;
+
+  /// The localizations for the language the app is currently showing.
+  /// Defaults to English; [LanguageService] updates it on every switch.
+  static AppLocalizations _current =
+      const AppLocalizations(AppLanguage.english);
+
+  static AppLocalizations get current => _current;
+
+  static void setCurrent(AppLanguage language) {
+    _current = AppLocalizations(language);
+  }
+
+  /// The localizations for [context]'s language. Falls back to [current]
+  /// when the widget was pumped without a [LanguageService] (some widget
+  /// tests pump single screens with their own providers), so those screens
+  /// still render in the current language instead of crashing.
+  ///
+  /// Uses [Provider.of] with `listen: false` on purpose: the whole
+  /// [MaterialApp] rebuilds when the language changes (see main.dart), so
+  /// every screen re-reads the new language without each one subscribing.
+  static AppLocalizations of(BuildContext context) {
+    try {
+      final service = Provider.of<LanguageService>(context, listen: false);
+      return service.localizations;
+    } on ProviderNotFoundException {
+      return current;
+    }
+  }
+
+  /// English localizations, used for the admin-report CSV export, which
+  /// is always written in English so it opens cleanly in any spreadsheet
+  /// and stays comparable across phones whatever language the app shows.
+  static const AppLocalizations englishInstance =
+      AppLocalizations(AppLanguage.english);
+
+  /// All string keys, so tests can prove every English key has a
+  /// non-empty Urdu translation.
+  static Set<String> get keys => _en.keys.toSet();
+
+  /// The string for [key] in this instance's language. Tests use this to
+  /// prove every key is translated; screens use the named getters and
+  /// methods instead.
+  String valueFor(String key) => _t(key);
+
+  static const Map<String, String> _en = <String, String>{
+    'appName': 'SafeRide Campus',
+    'cancel': 'Cancel',
+    'delete': 'Delete',
+    'deleteTitle': 'Delete {label}?',
+    'cannotUndo': 'This cannot be undone.',
+    'keep': 'Keep',
+    'keepIt': 'Keep it',
+    'saveChanges': 'Save changes',
+    'add': 'Add',
+    'edit': 'Edit',
+    'done': 'Done',
+    'remove': 'Remove',
+    'tryAgain': 'Try again',
+    'check': 'Check',
+    'post': 'Post',
+    'reset': 'Reset',
+    'resetToDefault': 'Reset to default',
+    'saveBranding': 'Save branding',
+    'language': 'Language',
+    'justNow': 'Just now',
+    'yesterday': 'Yesterday',
+    'today': 'Today',
+    'last7Days': 'Last 7 days',
+    'allTime': 'All time',
+    'noRoute': 'No route',
+    'noBus': 'No bus',
+    'route': 'Route',
+    'students': 'Students',
+    'buses': 'Buses',
+    'drivers': 'Drivers',
+    'routes': 'Routes',
+    'name': 'Name',
+    'phone': 'Phone',
+    'fullName': 'Full name',
+    'am': 'AM',
+    'pm': 'PM',
+    'minutesAgo': '{n} min ago',
+    'minutesAgoOne': '1 min ago',
+    'hoursAgo': '{n}h ago',
+    'hoursAgoOne': '1h ago',
+    'busSingular': '1 bus',
+    'busPlural': '{n} buses',
+    'driverSingular': '1 driver',
+    'driverPlural': '{n} drivers',
+    'studentSingular': '1 student',
+    'studentPlural': '{n} students',
+    'requiredField': '{label} is required',
+    // Home screen.
+    'parentAlertsTitle': 'Parent safe-arrival alerts',
+    'parentAlertsSubtitle':
+        'A notification fires on this phone when the bus arrives. SMS delivery is coming soon.',
+    'parentAlertsOn':
+        'Parent alerts on — a notification fires on this phone when the bus arrives.',
+    'parentAlertsOff': 'Parent alerts off.',
+    'sosActiveBanner': 'SOS alert active — tap to view',
+    'sosEmergency': 'SOS — Emergency',
+    'myBusPass': 'My bus pass',
+    'noPassYet':
+        'No pass yet — set one up to keep your semester fee record on this phone.',
+    'passActiveDaysLeft': '{semester} • Active, {days} day left',
+    'passActiveDaysLeftPlural': '{semester} • Active, {days} days left',
+    'passStatusLine': '{semester} • {status}',
+    'transportOffice': 'Transport office',
+    'transportOfficeEmpty':
+        'Manage buses, drivers and students for the transport office.',
+    'officeCounts': '{buses} • {drivers} • {students}',
+    'driverMode': 'Driver mode',
+    'driverModeEmpty': 'Mark students boarded with a tap or a QR scan.',
+    'studentsBoardedTodaySingular': '1 student boarded today',
+    'studentsBoardedTodayPlural': '{n} students boarded today',
+    'liveMap': 'Live map',
+    'gpsChecking': 'Checking GPS…',
+    'gpsAvailable': 'GPS available — see your bus on the map.',
+    'gpsUnavailable':
+        'GPS unavailable — turn on location to see your bus on the map.',
+    'announcements': 'Announcements',
+    'noAnnouncements': 'No announcements yet',
+    'unreadAnnouncements': '{n} unread — latest: {title}',
+    'allCaughtUp': 'All caught up — latest: {title}',
+    'scanTicketConductor': 'Scan ticket (conductor)',
+    'todaysRoutes': "Today's routes",
+    'sampleRoutesNote':
+        "Sample routes — predicted delays come from each route's recent history.",
+    'noTripsRecorded':
+        'No trips recorded on this device yet — predictions use the sample history for now.',
+    'tripsRecordedSingular':
+        '1 trip recorded on this device — predictions learn from it.',
+    'tripsRecordedPlural':
+        '{n} trips recorded on this device — predictions learn from them.',
+    'departs': 'Departs {label}',
+    'predictionFromRecorded': 'Prediction from trips recorded on this device.',
+    'showMyTicket': 'Show my ticket',
+    'startTrip': 'Start trip',
+    'onTime': 'On time',
+    'onTimeAbout': 'On time (about {n} min late)',
+    'delayedAbout': 'Delayed about {n} min',
+    'liveTrip': 'Live trip — {route}',
+    // SOS.
+    'sosRaiseTitle': 'Raise an SOS alert?',
+    'sosRaiseBody':
+        'This records an emergency alert on this phone. Only send one in a real emergency.',
+    'sosWhatHappening': 'What is happening?',
+    'sosRouteOptional': 'Route (optional)',
+    'sosNoRouteSelected': 'No route selected',
+    'sosYourNameOptional': 'Your name (optional)',
+    'sosNameHint': 'Student',
+    'sosNoteOptional': 'Note (optional)',
+    'sosNoteHint': 'e.g. Bus stopped near the main gate',
+    'sosSend': 'Send SOS alert',
+    'sosRaisedSnack': 'SOS alert raised — recorded on this phone.',
+    'sosResolvedSnack': 'SOS alert resolved.',
+    'sosCancelTitle': 'Cancel SOS alert?',
+    'sosCancelBody':
+        'The {reason} alert raised at {time} will be marked cancelled. Only cancel a false alarm.',
+    'sosKeepAlert': 'Keep alert',
+    'sosYesCancel': 'Yes, cancel',
+    'sosActive': 'SOS alert active',
+    'sosCancelAlert': 'Cancel alert',
+    'sosResolve': 'Resolve',
+    'sosAlertHistory': 'Alert history',
+    'sosNoAlerts': 'No SOS alerts yet.',
+    'sosTapOnlyReal':
+        'Tap SOS only in a real emergency. The alert is recorded on this device and shown as a notification here. Sending it to the university or a parent\'s own phone needs a backend — roadmap.',
+    'sosNoRouteTime': 'No route selected • {time}',
+    'sosLocationUnavailable': 'Location unavailable',
+    'sosDefaultStudentName': 'Student',
+    'sosNotificationTitle': 'SOS emergency alert',
+    'sosMessage': 'SOS alert — {reason} — {name} {where}. {location}.',
+    'sosMessageWhereTime': 'at {time}',
+    'sosMessageWhereRoute': 'on {route} at {time}',
+    'sosReasonAccident': 'Accident',
+    'sosReasonBreakdown': 'Bus breakdown',
+    'sosReasonMedical': 'Medical',
+    'sosReasonHarassment': 'Harassment',
+    'sosReasonOther': 'Other',
+    'sosStatusActive': 'Active',
+    'sosStatusResolved': 'Resolved',
+    'sosStatusCancelled': 'Cancelled',
+    // Parent alerts.
+    'arrivalAlert':
+        'Your child has arrived safely at {stop} on {route} at {time}.',
+    'delayAlert': "Your child's bus on {route} is delayed about {minutes} min.",
+    'notificationSafeArrivalTitle': 'Safe arrival',
+    'notificationChannelDesc':
+        'Notifies the parent when the student arrives safely',
+    // Admin dashboard.
+    'reports': 'Reports',
+    'postAnnouncement': 'Post announcement',
+    'addBus': 'Add bus',
+    'addDriver': 'Add driver',
+    'addStudent': 'Add student',
+    'announcementPosted': 'Announcement posted',
+    'recordsStayOnDevice': 'Records stay on this device',
+    'recordsStaySubtitle':
+        'No account or backend yet — multi-device sync is coming soon.',
+    'routesSampleNote':
+        "Routes are the app's sample routes for now — custom routes are coming soon.",
+    'studentsOnRouteSingular': '1 student • Departs {departure}',
+    'studentsOnRoutePlural': '{n} students • Departs {departure}',
+    'noBusesYet':
+        'No buses yet — the transport office adds them with the Add button.',
+    'noDriversYet':
+        'No drivers yet — the transport office adds them with the Add button.',
+    'noStudentsYet':
+        'No students yet — the transport office adds them with the Add button.',
+    'capacityRoute': 'Capacity {capacity} • {route}',
+    'licenceBus': 'Licence {licence} • {bus}',
+    'deleteTooltip': 'Delete {label}',
+    'brandingTapToEdit': '{tagline} — Tap to edit branding',
+    'busStatusActive': 'Active',
+    'busStatusInactive': 'Inactive',
+    'feePaid': 'Paid',
+    'feeUnpaidLabel': 'Unpaid',
+    // Admin entry sheet.
+    'addBusTitle': 'Add bus',
+    'editBusTitle': 'Edit bus',
+    'addDriverTitle': 'Add driver',
+    'editDriverTitle': 'Edit driver',
+    'addStudentTitle': 'Add student',
+    'editStudentTitle': 'Edit student',
+    'plateNumber': 'Plate number',
+    'capacitySeats': 'Capacity (seats)',
+    'capacityMustBeNumber': 'Capacity must be a number',
+    'capacityMustBeMoreThanZero': 'Capacity must be more than 0',
+    'active': 'Active',
+    'inactiveBusesNote': 'Inactive buses stay listed but are out of service.',
+    'licenceNumber': 'Licence number',
+    'assignedBus': 'Assigned bus',
+    'studentIdHint': 'Student ID (e.g. CMS number)',
+    'passSerialOptional': 'Pass serial (optional)',
+    'passSerialHint': "SRP-483920 — from the student's digital bus pass",
+    'semesterFeePaid': 'Semester fee paid',
+    'markPaidNote':
+        'Mark paid only after the office has confirmed the payment.',
+    'fixFields': 'Please fix the highlighted fields.',
+    'pickRoute': 'Please pick a route.',
+    // Admin reports.
+    'shareReportCsv': 'Share report as CSV',
+    'shareFailed': 'Could not share the report on this device.',
+    'boardings': 'Boardings',
+    'studentsBoarded': 'Students boarded',
+    'onTimePercent': 'On-time',
+    'avgDelay': 'Avg delay',
+    'reportsStayOnDevice': 'Reports stay on this device',
+    'reportsStaySubtitle':
+        'Built from the boarding records and trips saved on this phone — sharing a report across phones needs a backend and is coming soon.',
+    'attendanceByRoute': 'Attendance by route',
+    'noBoardingRecords':
+        'No boarding records yet — mark attendance in driver mode and it appears here.',
+    'delaysByRoute': 'Delays by route',
+    'noTripsRecordedReports':
+        'No trips recorded yet — complete a trip from live tracking and it appears here.',
+    'zeroStudentsEnrolled': '0 students enrolled',
+    'noStudentsEnrolledRoute': 'No students enrolled on this route yet',
+    'attendancePercentLine': '{unique} / {enrolled} students ({percent}%)',
+    'boardingsLine': 'Boardings: {n}',
+    'qrManualLine': 'QR scans: {scans} · Manual: {manual}',
+    'tripsOnTimeLine': 'Trips: {trips} • On time: {onTime}',
+    'avgWorstDelayLine': 'Avg delay: {avg} • Worst delay: {worst}',
+    'avgDelayValue': '{value} min',
+    'worstDelayValue': '{value} min',
+    'onTimePercentValue': '{value}%',
+    // Announcements.
+    'markAllRead': 'Mark all read',
+    'noAnnouncementsFeed':
+        'No announcements yet — the transport office posts delay alerts and notices here.',
+    'deleteAnnouncementTitle': 'Delete this announcement?',
+    'announcementKindGeneral': 'General notice',
+    'announcementKindDelay': 'Delay alert',
+    'announcementKindRouteChange': 'Route change',
+    'announcementKindUrgent': 'Urgent alert',
+    'postAnnouncementTitle': 'Post an announcement',
+    'titleField': 'Title',
+    'titleHint': 'e.g. Route A delayed 15 minutes',
+    'titleRequired': 'Add a title so students know what this is about.',
+    'messageField': 'Message',
+    'messageHint': 'What should students know?',
+    'messageRequired': 'Add the message itself.',
+    'typeField': 'Type',
+    'allRoutes': 'All routes',
+    // Driver mode.
+    'boardedOfTotal': '{boarded} of {total} boarded',
+    'noRoutesAvailable': 'No routes available.',
+    'scanPassQr': 'Scan pass QR',
+    'noStudentsForRoute':
+        'No students recorded for {route} yet. Add students in the Transport office dashboard first — this list only shows students the office has recorded.',
+    'attendanceOnDeviceOnly': 'Attendance is recorded on this device only.',
+    'boardedAt': 'Boarded {time}',
+    'board': 'Board',
+    'removeBoardingTitle': 'Remove boarding?',
+    'removeBoardingBody':
+        '{name} was marked boarded at {time}. Remove the record?',
+    // Driver scan.
+    'scanBoardingTitle': 'Scan boarding — {route}',
+    'cameraUnavailableStudent':
+        'Camera unavailable — enter the student ID or pass serial below instead.',
+    'pointCameraStudent':
+        "Point the camera at the student's pass QR code, or type their student ID or pass serial:",
+    'studentIdOrPassSerial': 'Student ID or pass serial',
+    'studentIdOrPassHint': 'F24-BSSE-0068 or SRP-483920',
+    'scanAnother': 'Scan another',
+    'boardedAtResult': '{name} boarded at {time}.',
+    'alreadyBoarded': '{name} already boarded today.',
+    'alreadyBoardedAt': '{name} already boarded today at {time}.',
+    'wrongRoute':
+        '{name} is on {route}, not {currentRoute} — check the route and scan again.',
+    'notRecognised':
+        'Not recognised — mark the student manually from the list.',
+    'anotherRoute': 'another route',
+    // University branding.
+    'universityBranding': 'University branding',
+    'brandingIntro':
+        'Set your university name, tagline and brand colour. The name shows on the home screen, the admin dashboard, the digital bus pass and the report CSVs.',
+    'universityName': 'University name',
+    'taglineHint': 'Tagline (e.g. campus name)',
+    'brandColour': 'Brand colour',
+    'resetBrandingTitle': 'Reset university branding?',
+    'resetBrandingBody':
+        'This restores the default profile — Riphah International University, Sahiwal Campus — and clears the branding saved on this phone.',
+    'brandingSaved': 'University branding saved',
+    'brandingReset': 'University branding reset to the default',
+    'enterUniversityName': 'Enter a university name',
+    'universityNameTooLong': 'University name must be 80 characters or fewer',
+    'brandColorTeal': 'Teal',
+    'brandColorNavy': 'Navy',
+    'brandColorGreen': 'Green',
+    'brandColorMaroon': 'Maroon',
+    'brandColorPlum': 'Plum',
+    // Bus pass.
+    'setupPassIntro':
+        'Set up your semester bus pass. It lives only on this phone — no account needed.',
+    'busRouteField': 'Bus route',
+    'semesterField': 'Semester (e.g. Fall 2026)',
+    'semesterFeeField': 'Semester fee (Rs.)',
+    'feeStartsSample':
+        'The fee starts at a sample Rs. 12,000 — change it to the fee your university charges. No real university fee is bundled.',
+    'fillNameIdSemester': 'Fill in your name, student ID and semester.',
+    'enterSemesterFee': 'Enter the semester fee in rupees.',
+    'pickYourRoute': 'Pick your bus route.',
+    'createMyBusPass': 'Create my bus pass',
+    'showCodeConductor': 'Show this code to the conductor. It works offline.',
+    'removeBusPassTitle': 'Remove bus pass?',
+    'removeBusPassBody':
+        'This deletes the pass and its fee record from this phone.',
+    'removePass': 'Remove pass',
+    'passRowStudent': 'Student',
+    'passRowStudentId': 'Student ID',
+    'passRowRoute': 'Route',
+    'passRowSemester': 'Semester',
+    'passRowSemesterFee': 'Semester fee',
+    'passRowFee': 'Fee',
+    'passRowValid': 'Valid',
+    'passRowDaysLeft': 'Days left',
+    'feeAmount': 'Rs. {amount}',
+    'feePaidVia': 'Paid via {method} on {date}',
+    'feeUnpaid': 'Unpaid',
+    'renewPayFee': 'Renew — pay semester fee',
+    'paySemesterFee': 'Pay semester fee',
+    'passStatusActive': 'Active',
+    'passStatusExpired': 'Expired',
+    'passStatusPaid': 'Paid',
+    'passStatusFeeUnpaid': 'Fee unpaid',
+    'notValidYet': 'Not valid yet',
+    'seasonFall': 'Fall',
+    'seasonSummer': 'Summer',
+    'seasonSpring': 'Spring',
+    'paymentMethodCash': 'Cash at transport office',
+    'paymentMethodBank': 'Bank transfer',
+    'paymentMethodJazzCash': 'JazzCash',
+    'paymentMethodEasyPaisa': 'EasyPaisa',
+    // Fee payment.
+    'amountPaid': 'Amount paid (Rs.)',
+    'paidViaField': 'Paid via',
+    'recordFeeAsPaid': 'Record fee as paid',
+    'enterFeeAmount': 'Enter the fee amount in rupees.',
+    'paymentRecordsNote':
+        'This records the payment on this phone so your pass shows as active. It does not move money — pay the university first, then record it here.',
+    'feeRecordedUntil': 'Fee recorded — your pass is active until {date}.',
+    // Live map.
+    'locationUnavailableTitle':
+        'Location unavailable — turn on location to see your bus on the map',
+    'locationPermissionOff': 'Location permission is off for this app.',
+    'locationServicesOff': 'Location services are off.',
+    'noGpsFixYet': 'No GPS fix yet.',
+    'mapScopeNote':
+        'This map shows this phone\u2019s GPS because the phone is on the bus. There is no backend tracking other buses — that is on the roadmap.',
+    'youOnTheBus': 'You — on the bus',
+    'zoomIn': 'Zoom in',
+    'zoomOut': 'Zoom out',
+    'centreOnMe': 'Centre on me',
+    'followMe': 'Follow me',
+    'waitingFirstFix': 'Waiting for the first GPS fix…',
+    'gpsFixesTrailSingular': '1 GPS fix on this trip\u2019s trail.',
+    'gpsFixesTrailPlural': '{n} GPS fixes on this trip\u2019s trail.',
+    // QR ticket.
+    'myTicket': 'My ticket',
+    'ticketRowJourney': 'Journey',
+    'ticketRowDate': 'Date',
+    'ticketRowSeat': 'Seat',
+    // QR scan.
+    'scanTicket': 'Scan ticket',
+    'cameraUnavailableTicket':
+        'Camera unavailable — enter the ticket code below instead.',
+    'pointCameraTicket':
+        "Point the camera at the student's QR code, or type the code:",
+    'ticketCode': 'Ticket code',
+    'ticketCodeHint': 'SR-16112026-RouteA-001',
+    'validTicket': 'Valid ticket — {route}, seat {seat}. Marked used.',
+    'alreadyUsed': 'Already used — this ticket was scanned before.',
+    'unknownCode':
+        'Unknown code — no ticket with this code was issued on this phone.',
+    'badFormat': 'Not a SafeRide ticket code — check the code and try again.',
+    // Trip tracking.
+    'scheduledDeparture': 'Scheduled departure {label}',
+    'gpsLive': 'GPS live — tracking your trip.',
+    'gpsDeniedManual':
+        'Location permission denied — manual mode: the trip is still recorded, without a location trail.',
+    'gpsOffManual':
+        'Location permission is off for this app — manual mode: the trip is still recorded, without a location trail.',
+    'gpsServicesOffManual':
+        'Location services are off — manual mode: the trip is still recorded, without a location trail.',
+    'gpsUnavailableManual':
+        'GPS unavailable on this device — manual mode: the trip is still recorded, without a location trail.',
+    'startingGps': 'Starting GPS…',
+    'distanceTravelled': 'Distance travelled',
+    'gpsFixes': 'GPS fixes',
+    'elapsed': 'Elapsed',
+    'iveArrived': "I've arrived",
+    'recording': 'Recording…',
+    'arrivalNote':
+        'Arrival records how late the bus left vs the scheduled departure, so the next delay prediction learns from this trip.',
+    'arrivedSafely': 'Arrived safely',
+    'arrivedAt': 'Arrived at {label}.',
+    'delayRecorded':
+        'Delay recorded: {minutes} min late vs the {schedule} schedule.',
+    'distanceTravelledSummary':
+        'Distance travelled: {distance} over {fixes} GPS fixes.',
+    'parentAlertSent': 'Parent alert sent as a notification on this phone.',
+    'parentAlertRecorded':
+        'Parent alert recorded (notifications need alerts on, and Android/iOS — on web it is recorded in-app).',
+  };
+
+  static const Map<String, String> _ur = <String, String>{
+    'appName': 'SafeRide Campus',
+    'cancel': 'منسوخ کریں',
+    'delete': 'حذف کریں',
+    'deleteTitle': '{label} حذف کریں؟',
+    'cannotUndo': 'یہ واپس نہیں ہو سکتا۔',
+    'keep': 'رکھیں',
+    'keepIt': 'رہنے دیں',
+    'saveChanges': 'تبدیلیاں محفوظ کریں',
+    'add': 'شامل کریں',
+    'edit': 'ترمیم کریں',
+    'done': 'ہو گیا',
+    'remove': 'ہٹائیں',
+    'tryAgain': 'دوبارہ کوشش کریں',
+    'check': 'چیک کریں',
+    'post': 'پوسٹ کریں',
+    'reset': 'ری سیٹ کریں',
+    'resetToDefault': 'پہلے جیسا کریں',
+    'saveBranding': 'برانڈنگ محفوظ کریں',
+    'language': 'زبان',
+    'justNow': 'ابھی ابھی',
+    'yesterday': 'کل',
+    'today': 'آج',
+    'last7Days': 'پچھلے 7 دن',
+    'allTime': 'اب تک',
+    'noRoute': 'کوئی روٹ نہیں',
+    'noBus': 'کوئی بس نہیں',
+    'route': 'روٹ',
+    'students': 'طلبہ',
+    'buses': 'بسیں',
+    'drivers': 'ڈرائیور',
+    'routes': 'روٹس',
+    'name': 'نام',
+    'phone': 'فون',
+    'fullName': 'پورا نام',
+    'am': 'صبح',
+    'pm': 'شام',
+    'minutesAgo': '{n} منٹ پہلے',
+    'minutesAgoOne': '1 منٹ پہلے',
+    'hoursAgo': '{n} گھنٹے پہلے',
+    'hoursAgoOne': '1 گھنٹہ پہلے',
+    'busSingular': '1 بس',
+    'busPlural': '{n} بسیں',
+    'driverSingular': '1 ڈرائیور',
+    'driverPlural': '{n} ڈرائیور',
+    'studentSingular': '1 طالب علم',
+    'studentPlural': '{n} طلبہ',
+    'requiredField': '{label} ضروری ہے',
+    // Home screen.
+    'parentAlertsTitle': 'والدین کے لیے محفوظ آمد کی اطلاع',
+    'parentAlertsSubtitle':
+        'بس پہنچنے پر اس فون پر اطلاع آئے گی۔ ایس ایم ایس کے ذریعے اطلاع جلد آ رہی ہے۔',
+    'parentAlertsOn':
+        'والدین کی اطلاع آن ہے — بس پہنچنے پر اس فون پر اطلاع آئے گی۔',
+    'parentAlertsOff': 'والدین کی اطلاع بند ہے۔',
+    'sosActiveBanner': 'ایس او ایس الرٹ فعال ہے — دیکھنے کے لیے ٹیپ کریں',
+    'sosEmergency': 'ایس او ایس — ہنگامی صورتحال',
+    'myBusPass': 'میرا بس پاس',
+    'noPassYet':
+        'ابھی کوئی پاس نہیں ہے — سمسٹر فیس کا ریکارڈ اس فون پر رکھنے کے لیے پاس بنائیں۔',
+    'passActiveDaysLeft': '{semester} • فعال، {days} دن باقی',
+    'passActiveDaysLeftPlural': '{semester} • فعال، {days} دن باقی',
+    'passStatusLine': '{semester} • {status}',
+    'transportOffice': 'ٹرانسپورٹ آفس',
+    'transportOfficeEmpty':
+        'ٹرانسپورٹ آفس کے لیے بسوں، ڈرائیوروں اور طلبہ کا انتظام کریں۔',
+    'officeCounts': '{buses} • {drivers} • {students}',
+    'driverMode': 'ڈرائیور موڈ',
+    'driverModeEmpty':
+        'تھپتھپا کر یا کیو آر اسکین کر کے طلبہ کے سوار ہونے کی نشاندہی کریں۔',
+    'studentsBoardedTodaySingular': 'آج 1 طالب علم سوار ہوا',
+    'studentsBoardedTodayPlural': 'آج {n} طلبہ سوار ہوئے',
+    'liveMap': 'براہ راست نقشہ',
+    'gpsChecking': 'جی پی ایس چیک ہو رہا ہے…',
+    'gpsAvailable': 'جی پی ایس دستیاب ہے — اپنی بس نقشے پر دیکھیں۔',
+    'gpsUnavailable':
+        'جی پی ایس دستیاب نہیں ہے — اپنی بس نقشے پر دیکھنے کے لیے لوکیشن آن کریں۔',
+    'announcements': 'اعلانات',
+    'noAnnouncements': 'ابھی کوئی اعلان نہیں ہے',
+    'unreadAnnouncements': '{n} نہ پڑھے گئے — تازہ ترین: {title}',
+    'allCaughtUp': 'سب پڑھ لیا گیا — تازہ ترین: {title}',
+    'scanTicketConductor': 'ٹکٹ اسکین کریں (کنڈکٹر)',
+    'todaysRoutes': 'آج کے روٹس',
+    'sampleRoutesNote':
+        'نمونہ روٹس — متوقع تاخیر ہر روٹ کی حالیہ تاریخ سے آتی ہے۔',
+    'noTripsRecorded':
+        'اس آلے پر ابھی کوئی سفر ریکارڈ نہیں ہوا — پیش گوئیاں فی الحال نمونہ تاریخ استعمال کرتی ہیں۔',
+    'tripsRecordedSingular':
+        'اس آلے پر 1 سفر ریکارڈ ہوا — پیش گوئیاں اس سے سیکھتی ہیں۔',
+    'tripsRecordedPlural':
+        'اس آلے پر {n} سفر ریکارڈ ہوئے — پیش گوئیاں ان سے سیکھتی ہیں۔',
+    'departs': 'روانگی {label}',
+    'predictionFromRecorded': 'پیش گوئی اس آلے پر ریکارڈ شدہ سفروں سے ہے۔',
+    'showMyTicket': 'میرا ٹکٹ دکھائیں',
+    'startTrip': 'سفر شروع کریں',
+    'onTime': 'وقت پر',
+    'onTimeAbout': 'وقت پر (تقریباً {n} منٹ دیر)',
+    'delayedAbout': 'تقریباً {n} منٹ دیر',
+    'liveTrip': 'براہ راست سفر — {route}',
+    // SOS.
+    'sosRaiseTitle': 'ایس او ایس الرٹ بھیجیں؟',
+    'sosRaiseBody':
+        'یہ اس فون پر ہنگامی الرٹ ریکارڈ کرتا ہے۔ صرف حقیقی ہنگامی صورتحال میں بھیجیں۔',
+    'sosWhatHappening': 'کیا ہو رہا ہے؟',
+    'sosRouteOptional': 'روٹ (اختیاری)',
+    'sosNoRouteSelected': 'کوئی روٹ منتخب نہیں',
+    'sosYourNameOptional': 'آپ کا نام (اختیاری)',
+    'sosNameHint': 'طالب علم',
+    'sosNoteOptional': 'نوٹ (اختیاری)',
+    'sosNoteHint': 'مثلاً بس مرکزی دروازے کے قریب رک گئی ہے',
+    'sosSend': 'ایس او ایس الرٹ بھیجیں',
+    'sosRaisedSnack': 'ایس او ایس الرٹ بھیج دیا گیا — اس فون پر ریکارڈ ہو گیا۔',
+    'sosResolvedSnack': 'ایس او ایس الرٹ حل ہو گیا۔',
+    'sosCancelTitle': 'ایس او ایس الرٹ منسوخ کریں؟',
+    'sosCancelBody':
+        '{time} پر بھیجا گیا {reason} الرٹ منسوخ کر دیا جائے گا۔ صرف غلط الرٹ ہی منسوخ کریں۔',
+    'sosKeepAlert': 'الرٹ رہنے دیں',
+    'sosYesCancel': 'جی ہاں، منسوخ کریں',
+    'sosActive': 'ایس او ایس الرٹ فعال ہے',
+    'sosCancelAlert': 'الرٹ منسوخ کریں',
+    'sosResolve': 'حل کریں',
+    'sosAlertHistory': 'الرٹ کی تاریخ',
+    'sosNoAlerts': 'ابھی کوئی ایس او ایس الرٹ نہیں ہے۔',
+    'sosTapOnlyReal':
+        'ایس او ایس صرف حقیقی ہنگامی صورتحال میں دبائیں۔ الرٹ اس آلے پر ریکارڈ ہوتا ہے اور یہاں اطلاع کے طور پر دکھایا جاتا ہے۔ اسے یونیورسٹی یا والدین کے اپنے فون تک پہنچانے کے لیے بیک اینڈ درکار ہے — یہ مستقبل کا کام ہے۔',
+    'sosNoRouteTime': 'کوئی روٹ منتخب نہیں • {time}',
+    'sosLocationUnavailable': 'مقام دستیاب نہیں',
+    'sosDefaultStudentName': 'طالب علم',
+    'sosNotificationTitle': 'ایس او ایس ہنگامی الرٹ',
+    'sosMessage': 'ایس او ایس الرٹ — {reason} — {name}، {where}۔ {location}۔',
+    'sosMessageWhereTime': '{time} بجے',
+    'sosMessageWhereRoute': '{route} پر {time} بجے',
+    'sosReasonAccident': 'حادثہ',
+    'sosReasonBreakdown': 'بس خراب ہو گئی',
+    'sosReasonMedical': 'طبی',
+    'sosReasonHarassment': 'ہراسانی',
+    'sosReasonOther': 'دیگر',
+    'sosStatusActive': 'فعال',
+    'sosStatusResolved': 'حل شدہ',
+    'sosStatusCancelled': 'منسوخ شدہ',
+    // Parent alerts.
+    'arrivalAlert':
+        'آپ کا بچہ {time} بجے {route} پر {stop} بحفاظت پہنچ گیا ہے۔',
+    'delayAlert': 'آپ کے بچے کی بس {route} پر تقریباً {minutes} منٹ دیر سے ہے۔',
+    'notificationSafeArrivalTitle': 'بحفاظت آمد',
+    'notificationChannelDesc':
+        'طالب علم کے بحفاظت پہنچنے پر والدین کو اطلاع دیتا ہے',
+    // Admin dashboard.
+    'reports': 'رپورٹس',
+    'postAnnouncement': 'اعلان پوسٹ کریں',
+    'addBus': 'بس شامل کریں',
+    'addDriver': 'ڈرائیور شامل کریں',
+    'addStudent': 'طالب علم شامل کریں',
+    'announcementPosted': 'اعلان پوسٹ کر دیا گیا',
+    'recordsStayOnDevice': 'ریکارڈ اسی آلے پر رہتے ہیں',
+    'recordsStaySubtitle':
+        'ابھی کوئی اکاؤنٹ یا بیک اینڈ نہیں ہے — کئی آلات پر ہم آہنگی جلد آ رہی ہے۔',
+    'routesSampleNote':
+        'روٹس فی الحال ایپ کے نمونہ روٹس ہیں — اپنے روٹس جلد آ رہے ہیں۔',
+    'studentsOnRouteSingular': '1 طالب علم • روانگی {departure}',
+    'studentsOnRoutePlural': '{n} طلبہ • روانگی {departure}',
+    'noBusesYet':
+        'ابھی کوئی بس نہیں ہے — ٹرانسپورٹ آفس شامل کریں بٹن سے بسیں شامل کرتا ہے۔',
+    'noDriversYet':
+        'ابھی کوئی ڈرائیور نہیں ہے — ٹرانسپورٹ آفس شامل کریں بٹن سے ڈرائیور شامل کرتا ہے۔',
+    'noStudentsYet':
+        'ابھی کوئی طالب علم نہیں ہے — ٹرانسپورٹ آفس شامل کریں بٹن سے طلبہ شامل کرتا ہے۔',
+    'capacityRoute': 'گنجائش {capacity} • {route}',
+    'licenceBus': 'لائسنس {licence} • {bus}',
+    'deleteTooltip': '{label} حذف کریں',
+    'brandingTapToEdit': '{tagline} — برانڈنگ بدلنے کے لیے ٹیپ کریں',
+    'busStatusActive': 'فعال',
+    'busStatusInactive': 'غیر فعال',
+    'feePaid': 'ادا شدہ',
+    'feeUnpaidLabel': 'ادا نہیں ہوا',
+    // Admin entry sheet.
+    'addBusTitle': 'بس شامل کریں',
+    'editBusTitle': 'بس میں ترمیم کریں',
+    'addDriverTitle': 'ڈرائیور شامل کریں',
+    'editDriverTitle': 'ڈرائیور میں ترمیم کریں',
+    'addStudentTitle': 'طالب علم شامل کریں',
+    'editStudentTitle': 'طالب علم میں ترمیم کریں',
+    'plateNumber': 'نمبر پلیٹ',
+    'capacitySeats': 'گنجائش (نشستیں)',
+    'capacityMustBeNumber': 'گنجائش عدد ہونی چاہیے',
+    'capacityMustBeMoreThanZero': 'گنجائش 0 سے زیادہ ہونی چاہیے',
+    'active': 'فعال',
+    'inactiveBusesNote':
+        'غیر فعال بسیں فہرست میں رہتی ہیں مگر سروس سے باہر ہوتی ہیں۔',
+    'licenceNumber': 'لائسنس نمبر',
+    'assignedBus': 'تفویض شدہ بس',
+    'studentIdHint': 'طالب علم نمبر (مثلاً سی ایم ایس نمبر)',
+    'passSerialOptional': 'پاس نمبر (اختیاری)',
+    'passSerialHint': 'ایس آر پی-483920 — طالب علم کے ڈیجیٹل بس پاس سے',
+    'semesterFeePaid': 'سمسٹر فیس ادا شدہ',
+    'markPaidNote':
+        'صرف اس وقت ادا شدہ نشان زد کریں جب آفس نے ادائیگی کی تصدیق کر لی ہو۔',
+    'fixFields': 'براہ کرم نشان زد خانے درست کریں۔',
+    'pickRoute': 'براہ کرم روٹ منتخب کریں۔',
+    // Admin reports.
+    'shareReportCsv': 'رپورٹ CSV کے طور پر شیئر کریں',
+    'shareFailed': 'اس آلے پر رپورٹ شیئر نہیں ہو سکی۔',
+    'boardings': 'سوار ہونے کی تعداد',
+    'studentsBoarded': 'سوار طلبہ',
+    'onTimePercent': 'وقت پر',
+    'avgDelay': 'اوسط تاخیر',
+    'reportsStayOnDevice': 'رپورٹس اسی آلے پر رہتی ہیں',
+    'reportsStaySubtitle':
+        'یہ رپورٹ اس فون پر محفوظ سوار ہونے کے ریکارڈ اور سفروں سے بنی ہے — کئی فونز پر رپورٹ شیئر کرنے کے لیے بیک اینڈ درکار ہے جو جلد آ رہا ہے۔',
+    'attendanceByRoute': 'روٹ کے لحاظ سے حاضری',
+    'noBoardingRecords':
+        'ابھی سوار ہونے کا کوئی ریکارڈ نہیں ہے — ڈرائیور موڈ میں حاضری نشان زد کریں تو یہ یہاں نظر آئے گی۔',
+    'delaysByRoute': 'روٹ کے لحاظ سے تاخیر',
+    'noTripsRecordedReports':
+        'ابھی کوئی سفر ریکارڈ نہیں ہوا — براہ راست ٹریکنگ سے سفر مکمل کریں تو یہ یہاں نظر آئے گا۔',
+    'zeroStudentsEnrolled': '0 طلبہ داخل',
+    'noStudentsEnrolledRoute': 'اس روٹ پر ابھی کوئی طالب علم داخل نہیں ہے',
+    'attendancePercentLine': '{unique} / {enrolled} طلبہ ({percent}٪)',
+    'boardingsLine': 'سوار ہونے کی تعداد: {n}',
+    'qrManualLine': 'کیو آر اسکین: {scans} · دستی: {manual}',
+    'tripsOnTimeLine': 'سفر: {trips} • وقت پر: {onTime}',
+    'avgWorstDelayLine': 'اوسط تاخیر: {avg} • سب سے زیادہ تاخیر: {worst}',
+    'avgDelayValue': '{value} منٹ',
+    'worstDelayValue': '{value} منٹ',
+    'onTimePercentValue': '{value}٪',
+    // Announcements.
+    'markAllRead': 'سب پڑھا ہوا نشان زد کریں',
+    'noAnnouncementsFeed':
+        'ابھی کوئی اعلان نہیں ہے — ٹرانسپورٹ آفس یہاں تاخیر کے الرٹ اور نوٹس پوسٹ کرتا ہے۔',
+    'deleteAnnouncementTitle': 'یہ اعلان حذف کریں؟',
+    'announcementKindGeneral': 'عام نوٹس',
+    'announcementKindDelay': 'تاخیر کا الرٹ',
+    'announcementKindRouteChange': 'روٹ کی تبدیلی',
+    'announcementKindUrgent': 'فوری الرٹ',
+    'postAnnouncementTitle': 'اعلان پوسٹ کریں',
+    'titleField': 'عنوان',
+    'titleHint': 'مثلاً روٹ اے 15 منٹ دیر سے ہے',
+    'titleRequired':
+        'عنوان شامل کریں تاکہ طلبہ کو معلوم ہو کہ یہ کس بارے میں ہے۔',
+    'messageField': 'پیغام',
+    'messageHint': 'طلبہ کو کیا معلوم ہونا چاہیے؟',
+    'messageRequired': 'پیغام خود شامل کریں۔',
+    'typeField': 'قسم',
+    'allRoutes': 'تمام روٹس',
+    // Driver mode.
+    'boardedOfTotal': '{total} میں سے {boarded} سوار ہوئے',
+    'noRoutesAvailable': 'کوئی روٹ دستیاب نہیں ہے۔',
+    'scanPassQr': 'پاس کیو آر اسکین کریں',
+    'noStudentsForRoute':
+        '{route} کے لیے ابھی کوئی طالب علم ریکارڈ نہیں ہے۔ پہلے ٹرانسپورٹ آفس ڈیش بورڈ میں طلبہ شامل کریں — اس فہرست میں صرف وہ طلبہ دکھائے جاتے ہیں جو آفس نے ریکارڈ کیے ہیں۔',
+    'attendanceOnDeviceOnly': 'حاضری صرف اسی آلے پر ریکارڈ ہوتی ہے۔',
+    'boardedAt': '{time} پر سوار ہوئے',
+    'board': 'سوار کریں',
+    'removeBoardingTitle': 'سوار ہونے کا ریکارڈ ہٹائیں؟',
+    'removeBoardingBody':
+        '{name} کو {time} پر سوار نشان زد کیا گیا تھا۔ ریکارڈ ہٹا دیں؟',
+    // Driver scan.
+    'scanBoardingTitle': 'سوار ہونے کی اسکیننگ — {route}',
+    'cameraUnavailableStudent':
+        'کیمرہ دستیاب نہیں ہے — نیچے طالب علم نمبر یا پاس نمبر درج کریں۔',
+    'pointCameraStudent':
+        'کیمرہ طالب علم کے پاس کیو آر کوڈ کی طرف کریں، یا ان کا طالب علم نمبر یا پاس نمبر لکھیں:',
+    'studentIdOrPassSerial': 'طالب علم نمبر یا پاس نمبر',
+    'studentIdOrPassHint': 'F24-BSSE-0068 or SRP-483920',
+    'scanAnother': 'ایک اور اسکین کریں',
+    'boardedAtResult': '{name} {time} پر سوار ہوئے۔',
+    'alreadyBoarded': '{name} آج پہلے ہی سوار ہو چکے ہیں۔',
+    'alreadyBoardedAt': '{name} آج {time} پر پہلے ہی سوار ہو چکے ہیں۔',
+    'wrongRoute':
+        '{name} {route} پر ہے، {currentRoute} پر نہیں — روٹ چیک کریں اور دوبارہ اسکین کریں۔',
+    'notRecognised':
+        'پہچانا نہیں گیا — طالب علم کو فہرست سے دستی طور پر نشان زد کریں۔',
+    'anotherRoute': 'کسی اور روٹ',
+    // University branding.
+    'universityBranding': 'یونیورسٹی کی برانڈنگ',
+    'brandingIntro':
+        'اپنی یونیورسٹی کا نام، ٹیگ لائن اور برانڈ رنگ منتخب کریں۔ نام ہوم اسکرین، ایڈمن ڈیش بورڈ، ڈیجیٹل بس پاس اور رپورٹ CSV میں دکھایا جاتا ہے۔',
+    'universityName': 'یونیورسٹی کا نام',
+    'taglineHint': 'ٹیگ لائن (مثلاً کیمپس کا نام)',
+    'brandColour': 'برانڈ رنگ',
+    'resetBrandingTitle': 'یونیورسٹی کی برانڈنگ ری سیٹ کریں؟',
+    'resetBrandingBody':
+        'اس سے پہلے سے طے شدہ پروفائل بحال ہو جائے گا — رفاہ انٹرنیشنل یونیورسٹی، ساہیوال کیمپس — اور اس فون پر محفوظ برانڈنگ ختم ہو جائے گی۔',
+    'brandingSaved': 'یونیورسٹی کی برانڈنگ محفوظ ہو گئی',
+    'brandingReset': 'یونیورسٹی کی برانڈنگ پہلے جیسی کر دی گئی',
+    'enterUniversityName': 'یونیورسٹی کا نام درج کریں',
+    'universityNameTooLong': 'یونیورسٹی کا نام 80 حروف یا اس سے کم ہونا چاہیے',
+    'brandColorTeal': 'ٹیل',
+    'brandColorNavy': 'نیوی',
+    'brandColorGreen': 'سبز',
+    'brandColorMaroon': 'میرون',
+    'brandColorPlum': 'جامنی',
+    // Bus pass.
+    'setupPassIntro':
+        'اپنا سمسٹر بس پاس بنائیں۔ یہ صرف اس فون پر رہتا ہے — کسی اکاؤنٹ کی ضرورت نہیں۔',
+    'busRouteField': 'بس روٹ',
+    'semesterField': 'سمسٹر (مثلاً خزاں 2026)',
+    'semesterFeeField': 'سمسٹر فیس (روپے)',
+    'feeStartsSample':
+        'فیس نمونے کے طور پر 12,000 روپے سے شروع ہوتی ہے — اسے اپنی یونیورسٹی کی فیس کے مطابق بدل لیں۔ کوئی اصل یونیورسٹی فیس شامل نہیں ہے۔',
+    'fillNameIdSemester': 'اپنا نام، طالب علم نمبر اور سمسٹر درج کریں۔',
+    'enterSemesterFee': 'سمسٹر فیس روپوں میں درج کریں۔',
+    'pickYourRoute': 'اپنا بس روٹ منتخب کریں۔',
+    'createMyBusPass': 'میرا بس پاس بنائیں',
+    'showCodeConductor': 'یہ کوڈ کنڈکٹر کو دکھائیں۔ یہ آف لائن کام کرتا ہے۔',
+    'removeBusPassTitle': 'بس پاس ہٹائیں؟',
+    'removeBusPassBody':
+        'اس سے پاس اور اس کی فیس کا ریکارڈ اس فون سے حذف ہو جائے گا۔',
+    'removePass': 'پاس ہٹائیں',
+    'passRowStudent': 'طالب علم',
+    'passRowStudentId': 'طالب علم نمبر',
+    'passRowRoute': 'روٹ',
+    'passRowSemester': 'سمسٹر',
+    'passRowSemesterFee': 'سمسٹر فیس',
+    'passRowFee': 'فیس',
+    'passRowValid': 'صحیح',
+    'passRowDaysLeft': 'باقی دن',
+    'feeAmount': '{amount} روپے',
+    'feePaidVia': '{date} کو {method} سے ادا شدہ',
+    'feeUnpaid': 'ادا نہیں ہوا',
+    'renewPayFee': 'تجدید کریں — سمسٹر فیس ادا کریں',
+    'paySemesterFee': 'سمسٹر فیس ادا کریں',
+    'passStatusActive': 'فعال',
+    'passStatusExpired': 'میعاد ختم',
+    'passStatusPaid': 'ادا شدہ',
+    'passStatusFeeUnpaid': 'فیس ادا نہیں ہوئی',
+    'notValidYet': 'ابھی صحیح نہیں ہے',
+    'seasonFall': 'خزاں',
+    'seasonSummer': 'گرمیاں',
+    'seasonSpring': 'بہار',
+    'paymentMethodCash': 'ٹرانسپورٹ آفس میں نقد',
+    'paymentMethodBank': 'بینک ٹرانسفر',
+    'paymentMethodJazzCash': 'JazzCash',
+    'paymentMethodEasyPaisa': 'EasyPaisa',
+    // Fee payment.
+    'amountPaid': 'ادا شدہ رقم (روپے)',
+    'paidViaField': 'ادائیگی کا ذریعہ',
+    'recordFeeAsPaid': 'فیس ادا شدہ ریکارڈ کریں',
+    'enterFeeAmount': 'فیس کی رقم روپوں میں درج کریں۔',
+    'paymentRecordsNote':
+        'اس سے ادائیگی اس فون پر ریکارڈ ہوتی ہے تاکہ آپ کا پاس فعال نظر آئے۔ اس سے رقم منتقل نہیں ہوتی — پہلے یونیورسٹی کو ادائیگی کریں، پھر یہاں ریکارڈ کریں۔',
+    'feeRecordedUntil': 'فیس ریکارڈ ہو گئی — آپ کا پاس {date} تک فعال ہے۔',
+    // Live map.
+    'locationUnavailableTitle':
+        'مقام دستیاب نہیں ہے — اپنی بس نقشے پر دیکھنے کے لیے لوکیشن آن کریں',
+    'locationPermissionOff': 'اس ایپ کے لیے لوکیشن کی اجازت بند ہے۔',
+    'locationServicesOff': 'لوکیشن سروسز بند ہیں۔',
+    'noGpsFixYet': 'ابھی تک جی پی ایس سگنل نہیں ملا۔',
+    'mapScopeNote':
+        'یہ نقشہ اس فون کی جی پی ایس لوکیشن دکھاتا ہے کیونکہ فون بس میں ہے۔ دیگر بسوں کی ٹریکنگ کے لیے کوئی بیک اینڈ نہیں ہے — یہ مستقبل کا کام ہے۔',
+    'youOnTheBus': 'آپ — بس میں',
+    'zoomIn': 'قریب کریں',
+    'zoomOut': 'دور کریں',
+    'centreOnMe': 'مجھ پر مرکوز کریں',
+    'followMe': 'میرے ساتھ چلیں',
+    'waitingFirstFix': 'پہلے جی پی ایس سگنل کا انتظار ہے…',
+    'gpsFixesTrailSingular': 'اس سفر کی راہ پر 1 جی پی ایس سگنل۔',
+    'gpsFixesTrailPlural': 'اس سفر کی راہ پر {n} جی پی ایس سگنل۔',
+    // QR ticket.
+    'myTicket': 'میرا ٹکٹ',
+    'ticketRowJourney': 'سفر',
+    'ticketRowDate': 'تاریخ',
+    'ticketRowSeat': 'نشست',
+    // QR scan.
+    'scanTicket': 'ٹکٹ اسکین کریں',
+    'cameraUnavailableTicket': 'کیمرہ دستیاب نہیں ہے — نیچے ٹکٹ کوڈ درج کریں۔',
+    'pointCameraTicket':
+        'کیمرہ طالب علم کے کیو آر کوڈ کی طرف کریں، یا کوڈ لکھیں:',
+    'ticketCode': 'ٹکٹ کوڈ',
+    'ticketCodeHint': 'SR-16112026-RouteA-001',
+    'validTicket':
+        'درست ٹکٹ — {route}، نشست {seat}۔ استعمال شدہ نشان زد کر دیا گیا۔',
+    'alreadyUsed': 'پہلے ہی استعمال ہو چکا ہے — یہ ٹکٹ پہلے اسکین ہو چکا ہے۔',
+    'unknownCode':
+        'نامعلوم کوڈ — اس کوڈ والا کوئی ٹکٹ اس فون پر جاری نہیں ہوا۔',
+    'badFormat':
+        'یہ سیف رائیڈ ٹکٹ کوڈ نہیں ہے — کوڈ چیک کریں اور دوبارہ کوشش کریں۔',
+    // Trip tracking.
+    'scheduledDeparture': 'طے شدہ روانگی {label}',
+    'gpsLive': 'جی پی ایس جاری ہے — آپ کا سفر ٹریک ہو رہا ہے۔',
+    'gpsDeniedManual':
+        'لوکیشن کی اجازت نہیں ملی — دستی موڈ: سفر پھر بھی ریکارڈ ہوگا، بغیر لوکیشن راہ کے۔',
+    'gpsOffManual':
+        'اس ایپ کے لیے لوکیشن کی اجازت بند ہے — دستی موڈ: سفر پھر بھی ریکارڈ ہوگا، بغیر لوکیشن راہ کے۔',
+    'gpsServicesOffManual':
+        'لوکیشن سروسز بند ہیں — دستی موڈ: سفر پھر بھی ریکارڈ ہوگا، بغیر لوکیشن راہ کے۔',
+    'gpsUnavailableManual':
+        'اس آلے پر جی پی ایس دستیاب نہیں ہے — دستی موڈ: سفر پھر بھی ریکارڈ ہوگا، بغیر لوکیشن راہ کے۔',
+    'startingGps': 'جی پی ایس شروع ہو رہا ہے…',
+    'distanceTravelled': 'طے شدہ فاصلہ',
+    'gpsFixes': 'جی پی ایس سگنل',
+    'elapsed': 'گزرا ہوا وقت',
+    'iveArrived': 'میں پہنچ گیا ہوں',
+    'recording': 'ریکارڈ ہو رہا ہے…',
+    'arrivalNote':
+        'آمد ریکارڈ کرتی ہے کہ بس طے شدہ روانگی کے مقابلے میں کتنی دیر سے نکلی، تاکہ اگلی تاخیر کی پیش گوئی اس سفر سے سیکھے۔',
+    'arrivedSafely': 'بحفاظت پہنچ گئے',
+    'arrivedAt': '{label} پر پہنچ گئے۔',
+    'delayRecorded':
+        'تاخیر ریکارڈ ہو گئی: {schedule} کے شیڈول کے مقابلے میں {minutes} منٹ دیر۔',
+    'distanceTravelledSummary':
+        'طے شدہ فاصلہ: {fixes} جی پی ایس سگنل پر {distance}۔',
+    'parentAlertSent':
+        'والدین کی اطلاع اس فون پر نوٹیفکیشن کے طور پر بھیج دی گئی۔',
+    'parentAlertRecorded':
+        'والدین کی اطلاع ریکارڈ ہو گئی (نوٹیفکیشن کے لیے الرٹ آن اور اینڈرائیڈ/آئی او ایس درکار ہے — ویب پر یہ ایپ میں ریکارڈ ہوتی ہے)۔',
+  };
+
+  Map<String, String> get _values {
+    return language == AppLanguage.urdu ? _ur : _en;
+  }
+
+  String _t(String key) {
+    final value = _values[key] ?? _en[key];
+    assert(value != null, 'Missing localization for key "$key"');
+    return value ?? key;
+  }
+
+  String _f(String key, Map<String, String> args) {
+    var value = _t(key);
+    args.forEach((name, arg) {
+      value = value.replaceAll('{$name}', arg);
+    });
+    return value;
+  }
+
+  // -- Common -------------------------------------------------------------
+  String get appName => _t('appName');
+  String get cancel => _t('cancel');
+  String get delete => _t('delete');
+  String deleteTitle(String label) => _f('deleteTitle', {'label': label});
+  String get cannotUndo => _t('cannotUndo');
+  String get keep => _t('keep');
+  String get keepIt => _t('keepIt');
+  String get saveChanges => _t('saveChanges');
+  String get add => _t('add');
+  String get edit => _t('edit');
+  String get done => _t('done');
+  String get remove => _t('remove');
+  String get tryAgain => _t('tryAgain');
+  String get check => _t('check');
+  String get post => _t('post');
+  String get reset => _t('reset');
+  String get resetToDefault => _t('resetToDefault');
+  String get saveBranding => _t('saveBranding');
+  String get languageLabel => _t('language');
+  String get justNow => _t('justNow');
+  String get yesterday => _t('yesterday');
+  String get today => _t('today');
+  String get last7Days => _t('last7Days');
+  String get allTime => _t('allTime');
+  String get noRoute => _t('noRoute');
+  String get noBus => _t('noBus');
+  String get route => _t('route');
+  String get students => _t('students');
+  String get buses => _t('buses');
+  String get drivers => _t('drivers');
+  String get routes => _t('routes');
+  String get name => _t('name');
+  String get phone => _t('phone');
+  String get fullName => _t('fullName');
+  String get am => _t('am');
+  String get pm => _t('pm');
+
+  String minutesAgo(int minutes) {
+    if (minutes == 1) return _t('minutesAgoOne');
+    return _f('minutesAgo', {'n': '$minutes'});
+  }
+
+  String hoursAgo(int hours) {
+    if (hours == 1) return _t('hoursAgoOne');
+    return _f('hoursAgo', {'n': '$hours'});
+  }
+
+  String busCount(int count) {
+    if (count == 1) return _t('busSingular');
+    return _f('busPlural', {'n': '$count'});
+  }
+
+  String driverCount(int count) {
+    if (count == 1) return _t('driverSingular');
+    return _f('driverPlural', {'n': '$count'});
+  }
+
+  String studentCount(int count) {
+    if (count == 1) return _t('studentSingular');
+    return _f('studentPlural', {'n': '$count'});
+  }
+
+  String requiredField(String label) => _f('requiredField', {'label': label});
+
+  /// Short weekday name, e.g. "Mon" / "پیر".
+  String weekdayShort(int weekday) {
+    const en = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const ur = <String>[
+      'پیر',
+      'منگل',
+      'بدھ',
+      'جمعرات',
+      'جمعہ',
+      'ہفتہ',
+      'اتوار',
+    ];
+    final names = language == AppLanguage.urdu ? ur : en;
+    return names[(weekday - 1).clamp(0, 6)];
+  }
+
+  /// Short month name, e.g. "Dec" / "دسمبر".
+  String monthShort(int month) {
+    const en = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const ur = <String>[
+      'جنوری',
+      'فروری',
+      'مارچ',
+      'اپریل',
+      'مئی',
+      'جون',
+      'جولائی',
+      'اگست',
+      'ستمبر',
+      'اکتوبر',
+      'نومبر',
+      'دسمبر',
+    ];
+    final names = language == AppLanguage.urdu ? ur : en;
+    return names[(month - 1).clamp(0, 11)];
+  }
+
+  /// "3 Dec 2026" / "3 دسمبر 2026".
+  String dateLabel(DateTime date) {
+    return '${date.day} ${monthShort(date.month)} ${date.year}';
+  }
+
+  /// "Mon, 3 Dec 2026" / "پیر، 3 دسمبر 2026".
+  String dateWithWeekday(DateTime date) {
+    final separator = language == AppLanguage.urdu ? '، ' : ', ';
+    return '${weekdayShort(date.weekday)}$separator${dateLabel(date)}';
+  }
+
+  /// "07:42".
+  String timeLabel(DateTime date) {
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  /// "8:05 AM" / "8:05 صبح".
+  String time12h(DateTime date) {
+    final hour24 = date.hour;
+    final period = hour24 >= 12 ? pm : am;
+    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+    return '$hour12:${date.minute.toString().padLeft(2, '0')} $period';
+  }
+
+  /// "Just now", "5m ago", "3h ago", "Yesterday", or "3 Dec 2026" —
+  /// the relative label the announcements feed shows under each post.
+  String relativeLabel(DateTime postedAt) {
+    final now = DateTime.now();
+    final diff = now.difference(postedAt);
+    if (diff.inMinutes < 1) return justNow;
+    if (diff.inHours < 1) return minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return hoursAgo(diff.inHours);
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final postedDay = DateTime(postedAt.year, postedAt.month, postedAt.day);
+    if (todayDate.difference(postedDay).inDays == 1) return yesterday;
+    return dateLabel(postedAt);
+  }
+
+  /// "Fall 2026" / "خزاں 2026" — the default semester label for a date.
+  String defaultSemesterLabel(DateTime date) {
+    final season = date.month >= 8
+        ? _t('seasonFall')
+        : date.month >= 6
+            ? _t('seasonSummer')
+            : _t('seasonSpring');
+    return '$season ${date.year}';
+  }
+
+  // -- Home screen --------------------------------------------------------
+  String get parentAlertsTitle => _t('parentAlertsTitle');
+  String get parentAlertsSubtitle => _t('parentAlertsSubtitle');
+  String get parentAlertsOn => _t('parentAlertsOn');
+  String get parentAlertsOff => _t('parentAlertsOff');
+  String get sosActiveBanner => _t('sosActiveBanner');
+  String get sosEmergency => _t('sosEmergency');
+  String get myBusPass => _t('myBusPass');
+  String get noPassYet => _t('noPassYet');
+  String get transportOffice => _t('transportOffice');
+  String get transportOfficeEmpty => _t('transportOfficeEmpty');
+  String get driverMode => _t('driverMode');
+  String get driverModeEmpty => _t('driverModeEmpty');
+  String get liveMap => _t('liveMap');
+  String get gpsChecking => _t('gpsChecking');
+  String get gpsAvailable => _t('gpsAvailable');
+  String get gpsUnavailable => _t('gpsUnavailable');
+  String get announcements => _t('announcements');
+  String get noAnnouncements => _t('noAnnouncements');
+  String get scanTicketConductor => _t('scanTicketConductor');
+  String get todaysRoutes => _t('todaysRoutes');
+  String get sampleRoutesNote => _t('sampleRoutesNote');
+  String get noTripsRecorded => _t('noTripsRecorded');
+  String get predictionFromRecorded => _t('predictionFromRecorded');
+  String get showMyTicket => _t('showMyTicket');
+  String get startTrip => _t('startTrip');
+  String get onTime => _t('onTime');
+
+  String passActiveDaysLeft(String semester, int days) {
+    final key = days == 1 ? 'passActiveDaysLeft' : 'passActiveDaysLeftPlural';
+    return _f(key, {
+      'semester': semester,
+      'days': '$days',
+    });
+  }
+
+  String passStatusLine(String semester, String status) =>
+      _f('passStatusLine', {'semester': semester, 'status': status});
+
+  String officeCounts(int buses, int drivers, int students) {
+    return _f('officeCounts', {
+      'buses': busCount(buses),
+      'drivers': driverCount(drivers),
+      'students': studentCount(students),
+    });
+  }
+
+  String studentsBoardedToday(int count) {
+    if (count == 1) return _t('studentsBoardedTodaySingular');
+    return _f('studentsBoardedTodayPlural', {'n': '$count'});
+  }
+
+  String unreadAnnouncements(int count, String title) =>
+      _f('unreadAnnouncements', {'n': '$count', 'title': title});
+
+  String allCaughtUp(String title) => _f('allCaughtUp', {'title': title});
+
+  String tripsRecorded(int count) {
+    if (count == 1) return _t('tripsRecordedSingular');
+    return _f('tripsRecordedPlural', {'n': '$count'});
+  }
+
+  String departs(String label) => _f('departs', {'label': label});
+
+  String onTimeAbout(int minutes) => _f('onTimeAbout', {'n': '$minutes'});
+
+  String delayedAbout(int minutes) => _f('delayedAbout', {'n': '$minutes'});
+
+  String liveTrip(String routeName) => _f('liveTrip', {'route': routeName});
+
+  /// The delay badge on a route card: "On time", "On time (about 5 min
+  /// late)", or "Delayed about 12 min".
+  String delayPredictionLabel(int predictedDelayMinutes) {
+    if (predictedDelayMinutes <= 0) return onTime;
+    if (predictedDelayMinutes <= 3) {
+      return onTimeAbout(predictedDelayMinutes);
+    }
+    return delayedAbout(predictedDelayMinutes);
+  }
+
+  // -- SOS ----------------------------------------------------------------
+  String get sosRaiseTitle => _t('sosRaiseTitle');
+  String get sosRaiseBody => _t('sosRaiseBody');
+  String get sosWhatHappening => _t('sosWhatHappening');
+  String get sosRouteOptional => _t('sosRouteOptional');
+  String get sosNoRouteSelected => _t('sosNoRouteSelected');
+  String get sosYourNameOptional => _t('sosYourNameOptional');
+  String get sosNameHint => _t('sosNameHint');
+  String get sosNoteOptional => _t('sosNoteOptional');
+  String get sosNoteHint => _t('sosNoteHint');
+  String get sosSend => _t('sosSend');
+  String get sosRaisedSnack => _t('sosRaisedSnack');
+  String get sosResolvedSnack => _t('sosResolvedSnack');
+  String get sosCancelTitle => _t('sosCancelTitle');
+  String get sosKeepAlert => _t('sosKeepAlert');
+  String get sosYesCancel => _t('sosYesCancel');
+  String get sosActive => _t('sosActive');
+  String get sosCancelAlert => _t('sosCancelAlert');
+  String get sosResolve => _t('sosResolve');
+  String get sosAlertHistory => _t('sosAlertHistory');
+  String get sosNoAlerts => _t('sosNoAlerts');
+  String get sosTapOnlyReal => _t('sosTapOnlyReal');
+  String get sosLocationUnavailable => _t('sosLocationUnavailable');
+  String get sosDefaultStudentName => _t('sosDefaultStudentName');
+  String get sosNotificationTitle => _t('sosNotificationTitle');
+  String get sosReasonAccident => _t('sosReasonAccident');
+  String get sosReasonBreakdown => _t('sosReasonBreakdown');
+  String get sosReasonMedical => _t('sosReasonMedical');
+  String get sosReasonHarassment => _t('sosReasonHarassment');
+  String get sosReasonOther => _t('sosReasonOther');
+  String get sosStatusActive => _t('sosStatusActive');
+  String get sosStatusResolved => _t('sosStatusResolved');
+  String get sosStatusCancelled => _t('sosStatusCancelled');
+
+  String sosCancelBody(String reasonLabel, String time) => _f(
+        'sosCancelBody',
+        {'reason': reasonLabel, 'time': time},
+      );
+
+  String sosNoRouteTime(String time) => _f('sosNoRouteTime', {'time': time});
+
+  /// "Lat 31.5204, Lon 74.3587 (±12 m)" when a position was captured,
+  /// "Location unavailable" when GPS failed — never an invented position.
+  /// The coordinate format is the same in both languages: numbers and
+  /// unit symbols are language-neutral.
+  String sosLocationLabel(
+      double? latitude, double? longitude, double? accuracy) {
+    if (latitude == null || longitude == null) {
+      return sosLocationUnavailable;
+    }
+    final position =
+        'Lat ${latitude.toStringAsFixed(4)}, Lon ${longitude.toStringAsFixed(4)}';
+    if (accuracy == null) return position;
+    return '$position (±${accuracy.toStringAsFixed(0)} m)';
+  }
+
+  /// "SOS alert — Medical — Ali Raza on Route A at 07:42. Location
+  /// unavailable." The route part is dropped when no route was picked.
+  String sosMessage({
+    required String reasonLabel,
+    required String studentName,
+    String? routeName,
+    required String time,
+    required String locationLabel,
+  }) {
+    final where = routeName == null
+        ? _f('sosMessageWhereTime', {'time': time})
+        : _f('sosMessageWhereRoute', {'route': routeName, 'time': time});
+    return _f('sosMessage', {
+      'reason': reasonLabel,
+      'name': studentName,
+      'where': where,
+      'location': locationLabel,
+    });
+  }
+
+  // -- Parent alerts ------------------------------------------------------
+  String arrivalAlert({
+    required String routeName,
+    required String stopName,
+    required String arrivalLabel,
+  }) =>
+      _f('arrivalAlert', {
+        'stop': stopName,
+        'route': routeName,
+        'time': arrivalLabel,
+      });
+
+  String delayAlert({
+    required String routeName,
+    required int predictedDelayMinutes,
+  }) =>
+      _f('delayAlert', {
+        'route': routeName,
+        'minutes': '$predictedDelayMinutes',
+      });
+
+  String get notificationSafeArrivalTitle => _t('notificationSafeArrivalTitle');
+  String get notificationChannelDesc => _t('notificationChannelDesc');
+
+  // -- Admin dashboard ----------------------------------------------------
+  String get reports => _t('reports');
+  String get postAnnouncement => _t('postAnnouncement');
+  String get addBus => _t('addBus');
+  String get addDriver => _t('addDriver');
+  String get addStudent => _t('addStudent');
+  String get announcementPosted => _t('announcementPosted');
+  String get recordsStayOnDevice => _t('recordsStayOnDevice');
+  String get recordsStaySubtitle => _t('recordsStaySubtitle');
+  String get routesSampleNote => _t('routesSampleNote');
+  String get noBusesYet => _t('noBusesYet');
+  String get noDriversYet => _t('noDriversYet');
+  String get noStudentsYet => _t('noStudentsYet');
+  String get busStatusActive => _t('busStatusActive');
+  String get busStatusInactive => _t('busStatusInactive');
+  String get feePaid => _t('feePaid');
+  String get feeUnpaidLabel => _t('feeUnpaidLabel');
+
+  String studentsOnRoute(int count, String departure) {
+    if (count == 1) {
+      return _f('studentsOnRouteSingular', {'departure': departure});
+    }
+    return _f('studentsOnRoutePlural', {
+      'n': '$count',
+      'departure': departure,
+    });
+  }
+
+  String capacityRoute(int capacity, String? routeName) => _f(
+        'capacityRoute',
+        {'capacity': '$capacity', 'route': routeName ?? noRoute},
+      );
+
+  String licenceBus(String licenceNo, String? busPlate) => _f(
+        'licenceBus',
+        {'licence': licenceNo, 'bus': busPlate ?? noBus},
+      );
+
+  String deleteTooltip(String label) => _f('deleteTooltip', {'label': label});
+
+  String brandingTapToEdit(String tagline) =>
+      _f('brandingTapToEdit', {'tagline': tagline});
+
+  // -- Admin entry sheet --------------------------------------------------
+  String get addBusTitle => _t('addBusTitle');
+  String get editBusTitle => _t('editBusTitle');
+  String get addDriverTitle => _t('addDriverTitle');
+  String get editDriverTitle => _t('editDriverTitle');
+  String get addStudentTitle => _t('addStudentTitle');
+  String get editStudentTitle => _t('editStudentTitle');
+  String get plateNumber => _t('plateNumber');
+  String get capacitySeats => _t('capacitySeats');
+  String get capacityMustBeNumber => _t('capacityMustBeNumber');
+  String get capacityMustBeMoreThanZero => _t('capacityMustBeMoreThanZero');
+  String get active => _t('active');
+  String get inactiveBusesNote => _t('inactiveBusesNote');
+  String get licenceNumber => _t('licenceNumber');
+  String get assignedBus => _t('assignedBus');
+  String get studentIdHint => _t('studentIdHint');
+  String get passSerialOptional => _t('passSerialOptional');
+  String get passSerialHint => _t('passSerialHint');
+  String get semesterFeePaid => _t('semesterFeePaid');
+  String get markPaidNote => _t('markPaidNote');
+  String get fixFields => _t('fixFields');
+  String get pickRoute => _t('pickRoute');
+
+  // -- Admin reports ------------------------------------------------------
+  String get shareReportCsv => _t('shareReportCsv');
+  String get shareFailed => _t('shareFailed');
+  String get boardings => _t('boardings');
+  String get studentsBoarded => _t('studentsBoarded');
+  String get onTimePercent => _t('onTimePercent');
+  String get avgDelay => _t('avgDelay');
+  String get reportsStayOnDevice => _t('reportsStayOnDevice');
+  String get reportsStaySubtitle => _t('reportsStaySubtitle');
+  String get attendanceByRoute => _t('attendanceByRoute');
+  String get noBoardingRecords => _t('noBoardingRecords');
+  String get delaysByRoute => _t('delaysByRoute');
+  String get noTripsRecordedReports => _t('noTripsRecordedReports');
+  String get zeroStudentsEnrolled => _t('zeroStudentsEnrolled');
+  String get noStudentsEnrolledRoute => _t('noStudentsEnrolledRoute');
+
+  String attendancePercentLine(
+      int uniqueBoarded, int enrolled, double percent) {
+    return _f('attendancePercentLine', {
+      'unique': '$uniqueBoarded',
+      'enrolled': '$enrolled',
+      'percent': percent.toStringAsFixed(1),
+    });
+  }
+
+  String boardingsLine(int count) => _f('boardingsLine', {'n': '$count'});
+
+  String qrManualLine(int scans, int manual) => _f('qrManualLine', {
+        'scans': '$scans',
+        'manual': '$manual',
+      });
+
+  String tripsOnTimeLine(int trips, int onTimeTrips) =>
+      _f('tripsOnTimeLine', {'trips': '$trips', 'onTime': '$onTimeTrips'});
+
+  /// "Avg delay: 4.5 min • Worst delay: 12 min" — "—" where there is
+  /// nothing to measure, instead of an invented figure.
+  String avgWorstDelayLine(double? averageDelay, int? worstDelay) {
+    final avg = averageDelay == null
+        ? '—'
+        : _f('avgDelayValue', {'value': averageDelay.toStringAsFixed(1)});
+    final worst = worstDelay == null
+        ? '—'
+        : _f('worstDelayValue', {'value': '$worstDelay'});
+    return _f('avgWorstDelayLine', {'avg': avg, 'worst': worst});
+  }
+
+  /// "4.5%" / "4.5٪", or "—" when there is nothing to measure.
+  String onTimePercentValue(double? percent) {
+    if (percent == null) return '—';
+    return _f('onTimePercentValue', {'value': percent.toStringAsFixed(1)});
+  }
+
+  /// "4.5 min" / "4.5 منٹ", or "—" when there is nothing to measure.
+  String avgDelayValue(double? averageDelay) {
+    if (averageDelay == null) return '—';
+    return _f('avgDelayValue', {'value': averageDelay.toStringAsFixed(1)});
+  }
+
+  // -- Announcements ------------------------------------------------------
+  String get markAllRead => _t('markAllRead');
+  String get noAnnouncementsFeed => _t('noAnnouncementsFeed');
+  String get deleteAnnouncementTitle => _t('deleteAnnouncementTitle');
+  String get announcementKindGeneral => _t('announcementKindGeneral');
+  String get announcementKindDelay => _t('announcementKindDelay');
+  String get announcementKindRouteChange => _t('announcementKindRouteChange');
+  String get announcementKindUrgent => _t('announcementKindUrgent');
+  String get postAnnouncementTitle => _t('postAnnouncementTitle');
+  String get titleField => _t('titleField');
+  String get titleHint => _t('titleHint');
+  String get titleRequired => _t('titleRequired');
+  String get messageField => _t('messageField');
+  String get messageHint => _t('messageHint');
+  String get messageRequired => _t('messageRequired');
+  String get typeField => _t('typeField');
+  String get allRoutes => _t('allRoutes');
+
+  // -- Driver mode --------------------------------------------------------
+  String get noRoutesAvailable => _t('noRoutesAvailable');
+  String get scanPassQr => _t('scanPassQr');
+  String get attendanceOnDeviceOnly => _t('attendanceOnDeviceOnly');
+  String get board => _t('board');
+  String get removeBoardingTitle => _t('removeBoardingTitle');
+
+  String boardedOfTotal(int boarded, int total) => _f(
+        'boardedOfTotal',
+        {'boarded': '$boarded', 'total': '$total'},
+      );
+
+  String noStudentsForRoute(String routeName) =>
+      _f('noStudentsForRoute', {'route': routeName});
+
+  String boardedAt(String time) => _f('boardedAt', {'time': time});
+
+  String removeBoardingBody(String name, String time) =>
+      _f('removeBoardingBody', {'name': name, 'time': time});
+
+  // -- Driver scan --------------------------------------------------------
+  String get cameraUnavailableStudent => _t('cameraUnavailableStudent');
+  String get pointCameraStudent => _t('pointCameraStudent');
+  String get studentIdOrPassSerial => _t('studentIdOrPassSerial');
+  String get studentIdOrPassHint => _t('studentIdOrPassHint');
+  String get scanAnother => _t('scanAnother');
+  String get notRecognised => _t('notRecognised');
+  String get anotherRoute => _t('anotherRoute');
+
+  String scanBoardingTitle(String routeName) =>
+      _f('scanBoardingTitle', {'route': routeName});
+
+  String boardedAtResult(String name, String time) =>
+      _f('boardedAtResult', {'name': name, 'time': time});
+
+  String alreadyBoarded(String name) => _f('alreadyBoarded', {'name': name});
+
+  String alreadyBoardedAt(String name, String time) =>
+      _f('alreadyBoardedAt', {'name': name, 'time': time});
+
+  String wrongRoute(String name, String routeName, String currentRoute) =>
+      _f('wrongRoute', {
+        'name': name,
+        'route': routeName,
+        'currentRoute': currentRoute,
+      });
+
+  // -- University branding ------------------------------------------------
+  String get universityBranding => _t('universityBranding');
+  String get brandingIntro => _t('brandingIntro');
+  String get universityName => _t('universityName');
+  String get taglineHint => _t('taglineHint');
+  String get brandColour => _t('brandColour');
+  String get resetBrandingTitle => _t('resetBrandingTitle');
+  String get resetBrandingBody => _t('resetBrandingBody');
+  String get brandingSaved => _t('brandingSaved');
+  String get brandingReset => _t('brandingReset');
+  String get enterUniversityName => _t('enterUniversityName');
+  String get universityNameTooLong => _t('universityNameTooLong');
+
+  /// The display name of a brand colour key ('teal', 'navy', ...).
+  String brandColorName(String key) {
+    return switch (key) {
+      'teal' => _t('brandColorTeal'),
+      'navy' => _t('brandColorNavy'),
+      'green' => _t('brandColorGreen'),
+      'maroon' => _t('brandColorMaroon'),
+      'plum' => _t('brandColorPlum'),
+      _ => _t('brandColorTeal'),
+    };
+  }
+
+  // -- Bus pass -----------------------------------------------------------
+  String get setupPassIntro => _t('setupPassIntro');
+  String get busRouteField => _t('busRouteField');
+  String get semesterField => _t('semesterField');
+  String get semesterFeeField => _t('semesterFeeField');
+  String get feeStartsSample => _t('feeStartsSample');
+  String get fillNameIdSemester => _t('fillNameIdSemester');
+  String get enterSemesterFee => _t('enterSemesterFee');
+  String get pickYourRoute => _t('pickYourRoute');
+  String get createMyBusPass => _t('createMyBusPass');
+  String get showCodeConductor => _t('showCodeConductor');
+  String get removeBusPassTitle => _t('removeBusPassTitle');
+  String get removeBusPassBody => _t('removeBusPassBody');
+  String get removePass => _t('removePass');
+  String get passRowStudent => _t('passRowStudent');
+  String get passRowStudentId => _t('passRowStudentId');
+  String get passRowRoute => _t('passRowRoute');
+  String get passRowSemester => _t('passRowSemester');
+  String get passRowSemesterFee => _t('passRowSemesterFee');
+  String get passRowFee => _t('passRowFee');
+  String get passRowValid => _t('passRowValid');
+  String get passRowDaysLeft => _t('passRowDaysLeft');
+  String get feeUnpaid => _t('feeUnpaid');
+  String get renewPayFee => _t('renewPayFee');
+  String get paySemesterFee => _t('paySemesterFee');
+  String get passStatusActive => _t('passStatusActive');
+  String get passStatusExpired => _t('passStatusExpired');
+  String get passStatusPaid => _t('passStatusPaid');
+  String get passStatusFeeUnpaid => _t('passStatusFeeUnpaid');
+  String get notValidYet => _t('notValidYet');
+
+  String feeAmount(int amount) => _f('feeAmount', {'amount': '$amount'});
+
+  String feePaidVia(String method, String date) =>
+      _f('feePaidVia', {'method': method, 'date': date});
+
+  /// The payment methods a student can pick from when recording a
+  /// payment. JazzCash and EasyPaisa are proper names and stay the same
+  /// in Urdu; the other two are translated.
+  List<String> get paymentMethods => <String>[
+        _t('paymentMethodCash'),
+        _t('paymentMethodBank'),
+        _t('paymentMethodJazzCash'),
+        _t('paymentMethodEasyPaisa'),
+      ];
+
+  // -- Fee payment --------------------------------------------------------
+  String get amountPaid => _t('amountPaid');
+  String get paidViaField => _t('paidViaField');
+  String get recordFeeAsPaid => _t('recordFeeAsPaid');
+  String get enterFeeAmount => _t('enterFeeAmount');
+  String get paymentRecordsNote => _t('paymentRecordsNote');
+
+  String feeRecordedUntil(String date) =>
+      _f('feeRecordedUntil', {'date': date});
+
+  // -- Live map -----------------------------------------------------------
+  String get locationUnavailableTitle => _t('locationUnavailableTitle');
+  String get locationPermissionOff => _t('locationPermissionOff');
+  String get locationServicesOff => _t('locationServicesOff');
+  String get noGpsFixYet => _t('noGpsFixYet');
+  String get mapScopeNote => _t('mapScopeNote');
+  String get youOnTheBus => _t('youOnTheBus');
+  String get zoomIn => _t('zoomIn');
+  String get zoomOut => _t('zoomOut');
+  String get centreOnMe => _t('centreOnMe');
+  String get followMe => _t('followMe');
+  String get waitingFirstFix => _t('waitingFirstFix');
+
+  String gpsFixesTrail(int count) {
+    if (count == 1) return _t('gpsFixesTrailSingular');
+    return _f('gpsFixesTrailPlural', {'n': '$count'});
+  }
+
+  // -- QR ticket ----------------------------------------------------------
+  String get myTicket => _t('myTicket');
+  String get ticketRowJourney => _t('ticketRowJourney');
+  String get ticketRowDate => _t('ticketRowDate');
+  String get ticketRowSeat => _t('ticketRowSeat');
+
+  // -- QR scan ------------------------------------------------------------
+  String get scanTicket => _t('scanTicket');
+  String get cameraUnavailableTicket => _t('cameraUnavailableTicket');
+  String get pointCameraTicket => _t('pointCameraTicket');
+  String get ticketCode => _t('ticketCode');
+  String get ticketCodeHint => _t('ticketCodeHint');
+  String get alreadyUsed => _t('alreadyUsed');
+  String get unknownCode => _t('unknownCode');
+  String get badFormat => _t('badFormat');
+
+  String validTicket(String routeName, String seat) =>
+      _f('validTicket', {'route': routeName, 'seat': seat});
+
+  // -- Trip tracking ------------------------------------------------------
+  String get gpsLive => _t('gpsLive');
+  String get gpsDeniedManual => _t('gpsDeniedManual');
+  String get gpsOffManual => _t('gpsOffManual');
+  String get gpsServicesOffManual => _t('gpsServicesOffManual');
+  String get gpsUnavailableManual => _t('gpsUnavailableManual');
+  String get startingGps => _t('startingGps');
+  String get distanceTravelled => _t('distanceTravelled');
+  String get gpsFixes => _t('gpsFixes');
+  String get elapsed => _t('elapsed');
+  String get iveArrived => _t('iveArrived');
+  String get recording => _t('recording');
+  String get arrivalNote => _t('arrivalNote');
+  String get arrivedSafely => _t('arrivedSafely');
+  String get parentAlertSent => _t('parentAlertSent');
+  String get parentAlertRecorded => _t('parentAlertRecorded');
+
+  String scheduledDeparture(String label) =>
+      _f('scheduledDeparture', {'label': label});
+
+  String arrivedAt(String label) => _f('arrivedAt', {'label': label});
+
+  String delayRecorded(int minutes, String schedule) => _f(
+        'delayRecorded',
+        {'minutes': '$minutes', 'schedule': schedule},
+      );
+
+  String distanceTravelledSummary(String distance, int fixes) => _f(
+        'distanceTravelledSummary',
+        {'distance': distance, 'fixes': '$fixes'},
+      );
+}
+
+/// Holds the app's language and notifies the widget tree when it changes.
+///
+/// The choice is stored in SharedPreferences under [storageKey] and
+/// reloaded on the next launch. An unknown or corrupt stored value falls
+/// back to English, so a bad write can never leave the app without a
+/// language.
+class LanguageService extends ChangeNotifier {
+  LanguageService({
+    AppLanguage initial = AppLanguage.english,
+    SharedPreferences? prefs,
+  })  : _language = initial,
+        _prefs = prefs;
+
+  /// Loads the saved language (English when nothing valid is stored) and
+  /// returns a service ready to hand to the app. Also syncs
+  /// [AppLocalizations.current] so model label getters and notification
+  /// text — which have no [BuildContext] — read the same language.
+  static Future<LanguageService> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final language = AppLanguage.fromCode(prefs.getString(storageKey)) ??
+        AppLanguage.english;
+    AppLocalizations.setCurrent(language);
+    return LanguageService(initial: language, prefs: prefs);
+  }
+
+  static const String storageKey = 'saferide_language_v1';
+
+  AppLanguage _language;
+  final SharedPreferences? _prefs;
+
+  AppLanguage get language => _language;
+
+  AppLocalizations get localizations => AppLocalizations(_language);
+
+  /// Switches the whole app to [language] immediately and persists the
+  /// choice. A no-op when the language is already active.
+  Future<void> setLanguage(AppLanguage language) async {
+    if (language == _language) return;
+    _language = language;
+    AppLocalizations.setCurrent(language);
+    await _prefs?.setString(storageKey, language.code);
+    notifyListeners();
+  }
+}

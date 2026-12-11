@@ -2,8 +2,6 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'SafeRide Campus';
-
   /// How many recent delay observations the predictor looks at.
   static const int predictorHistorySize = 10;
 
