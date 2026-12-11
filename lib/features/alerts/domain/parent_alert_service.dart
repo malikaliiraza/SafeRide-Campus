@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/app_constants.dart';
+import '../../../../core/app_localization.dart';
 
 /// Parent safe-arrival alerts, v0.2.
 ///
@@ -45,22 +46,29 @@ class ParentAlertService {
   }
 
   /// "Your child has arrived safely at Main Campus on Route A at 8:05 AM."
+  /// — in the app's current language.
   String composeArrivalAlert({
     required String routeName,
     required String stopName,
     required String arrivalLabel,
   }) {
-    return 'Your child has arrived safely at $stopName '
-        'on $routeName at $arrivalLabel.';
+    return AppLocalizations.current.arrivalAlert(
+      routeName: routeName,
+      stopName: stopName,
+      arrivalLabel: arrivalLabel,
+    );
   }
 
-  /// "Your child's bus on Route A is delayed about 12 min."
+  /// "Your child's bus on Route A is delayed about 12 min." — in the
+  /// app's current language.
   String composeDelayAlert({
     required String routeName,
     required int predictedDelayMinutes,
   }) {
-    return "Your child's bus on $routeName is delayed "
-        'about $predictedDelayMinutes min.';
+    return AppLocalizations.current.delayAlert(
+      routeName: routeName,
+      predictedDelayMinutes: predictedDelayMinutes,
+    );
   }
 
   /// Records the arrival alert and, on Android/iOS, shows it as a local
@@ -80,17 +88,21 @@ class ParentAlertService {
     await recordAlert(message);
     if (!_notificationsReady) return false;
     try {
-      const details = NotificationDetails(
+      final details = NotificationDetails(
         android: AndroidNotificationDetails(
           'saferide_arrival',
           'Safe arrival',
-          channelDescription:
-              'Notifies the parent when the student arrives safely',
+          channelDescription: AppLocalizations.current.notificationChannelDesc,
           importance: Importance.high,
           priority: Priority.high,
         ),
       );
-      await _plugin.show(0, 'Safe arrival', message, details);
+      await _plugin.show(
+        0,
+        AppLocalizations.current.notificationSafeArrivalTitle,
+        message,
+        details,
+      );
       return true;
     } catch (_) {
       return false;
