@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/app_constants.dart';
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../admin/data/admin_repository.dart';
 import '../../admin/presentation/admin_dashboard_screen.dart';
@@ -36,6 +36,9 @@ import '../../trips/data/trip_history_service.dart';
 /// Sample routes only in v0.3.0. Predictions learn from trips actually
 /// recorded on this device; the alerts toggle enables local notifications
 /// on arrival (SMS delivery is still roadmap).
+///
+/// The language switcher at the top flips the whole app between English
+/// and Urdu immediately; the choice is remembered across restarts.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -47,11 +50,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final ParentAlertService _alerts = ParentAlertService();
   final TicketRepository _tickets = const TicketRepository();
   final TripHistoryService _history = const TripHistoryService();
-    final BusPassRepository _passes = const BusPassRepository();
+  final BusPassRepository _passes = const BusPassRepository();
   final LocationService _location = const LocationService();
   bool _alertsEnabled = false;
   int _recordedTrips = 0;
-    BusPass? _pass;
+  BusPass? _pass;
   bool? _gpsAvailable;
 
   @override
@@ -61,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => _alertsEnabled = value);
     });
     _refreshTripCount();
-        _refreshPass();
+    _refreshPass();
     _refreshGpsStatus();
   }
 
@@ -69,10 +72,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final count = await _history.tripCount();
     if (mounted) setState(() => _recordedTrips = count);
   }
-    Future<void> _refreshPass() async {
-      final pass = await _passes.loadPass();
-      if (mounted) setState(() => _pass = pass);
-    }
+
+  Future<void> _refreshPass() async {
+    final pass = await _passes.loadPass();
+    if (mounted) setState(() => _pass = pass);
+  }
 
   /// Live GPS status for the "Live map" card. This only checks — it
   /// never requests permission, so opening the home screen does not
@@ -88,54 +92,28 @@ class _HomeScreenState extends State<HomeScreen> {
     await _alerts.setAlertsEnabled(value);
     setState(() => _alertsEnabled = value);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          value
-              ? 'Parent alerts on — a notification fires on this phone when the bus arrives.'
-              : 'Parent alerts off.',
+          value ? l10n.parentAlertsOn : l10n.parentAlertsOff,
         ),
       ),
     );
   }
 
-  static const List<String> _weekdays = <String>[
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-  static const List<String> _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _todayLabel() {
-    final now = DateTime.now();
-    return '${_weekdays[now.weekday - 1]}, ${now.day} '
-        '${_months[now.month - 1]} ${now.year}';
+  String _todayLabel(AppLocalizations l10n) {
+    return l10n.dateWithWeekday(DateTime.now());
   }
 
   Future<void> _openTicket(BusRoute route) async {
+    final l10n = AppLocalizations.of(context);
     final serial = await _tickets.nextSerial();
     final ticket = CampusTicket.sample(
       routeName: route.name,
       from: route.from,
       to: route.to,
-      dateLabel: _todayLabel(),
+      dateLabel: _todayLabel(l10n),
       seat: '12A',
       serial: serial,
     );
@@ -227,14 +205,51 @@ class _HomeScreenState extends State<HomeScreen> {
     final announcements = context.watch<AnnouncementRepository>();
     final universityProfile =
         context.watch<UniversityProfileRepository>().profile;
+    final languageService = context.watch<LanguageService>();
+    final l10n = languageService.localizations;
     final boardedToday = attendance.boardedTodayCount();
     final activeSos = sos.activeAlert;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppConstants.appName)),
+      appBar: AppBar(title: Text(l10n.appName)),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    l10n.languageLabel,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  SegmentedButton<AppLanguage>(
+                    showSelectedIcon: false,
+                    segments: <ButtonSegment<AppLanguage>>[
+                      ButtonSegment<AppLanguage>(
+                        value: AppLanguage.english,
+                        label: Text(AppLanguage.english.nativeName),
+                      ),
+                      ButtonSegment<AppLanguage>(
+                        value: AppLanguage.urdu,
+                        label: Text(AppLanguage.urdu.nativeName),
+                      ),
+                    ],
+                    selected: <AppLanguage>{languageService.language},
+                    onSelectionChanged: (selection) {
+                      languageService.setLanguage(selection.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -250,9 +265,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icons.warning_amber,
                   color: Colors.white,
                 ),
-                title: const Text(
-                  'SOS alert active — tap to view',
-                  style: TextStyle(
+                title: Text(
+                  l10n.sosActiveBanner,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
@@ -270,9 +285,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ElevatedButton.icon(
               onPressed: _openSos,
               icon: const Icon(Icons.sos),
-              label: const Text(
-                'SOS — Emergency',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              label: Text(
+                l10n.sosEmergency,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.dangerRed,
@@ -284,10 +302,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           Card(
             child: SwitchListTile(
-              title: const Text('Parent safe-arrival alerts'),
-              subtitle: const Text(
-                'A notification fires on this phone when the bus arrives. SMS delivery is coming soon.',
-              ),
+              title: Text(l10n.parentAlertsTitle),
+              subtitle: Text(l10n.parentAlertsSubtitle),
               value: _alertsEnabled,
               onChanged: _toggleAlerts,
             ),
@@ -296,13 +312,19 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.badge),
-              title: const Text('My bus pass'),
+              title: Text(l10n.myBusPass),
               subtitle: Text(
                 _pass == null
-                    ? 'No pass yet — set one up to keep your semester fee record on this phone.'
+                    ? l10n.noPassYet
                     : _pass!.isActive
-                        ? '${_pass!.semesterLabel} • Active, ${_pass!.daysLeft} days left'
-                        : '${_pass!.semesterLabel} • ${_pass!.statusLabel}',
+                        ? l10n.passActiveDaysLeft(
+                            _pass!.semesterLabel,
+                            _pass!.daysLeft,
+                          )
+                        : l10n.passStatusLine(
+                            _pass!.semesterLabel,
+                            _pass!.statusLabel,
+                          ),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openPass,
@@ -312,13 +334,17 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.admin_panel_settings),
-              title: const Text('Transport office'),
+              title: Text(l10n.transportOffice),
               subtitle: Text(
                 admin.busCount == 0 &&
                         admin.driverCount == 0 &&
                         admin.studentCount == 0
-                    ? 'Manage buses, drivers and students for the transport office.'
-                    : '${admin.busCount} bus${admin.busCount == 1 ? '' : 'es'} • ${admin.driverCount} driver${admin.driverCount == 1 ? '' : 's'} • ${admin.studentCount} student${admin.studentCount == 1 ? '' : 's'}',
+                    ? l10n.transportOfficeEmpty
+                    : l10n.officeCounts(
+                        admin.busCount,
+                        admin.driverCount,
+                        admin.studentCount,
+                      ),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openAdminDashboard,
@@ -328,11 +354,11 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.directions_bus),
-              title: const Text('Driver mode'),
+              title: Text(l10n.driverMode),
               subtitle: Text(
                 boardedToday == 0
-                    ? 'Mark students boarded with a tap or a QR scan.'
-                    : '$boardedToday student${boardedToday == 1 ? '' : 's'} boarded today',
+                    ? l10n.driverModeEmpty
+                    : l10n.studentsBoardedToday(boardedToday),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openDriverMode,
@@ -342,13 +368,13 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.map),
-              title: const Text('Live map'),
+              title: Text(l10n.liveMap),
               subtitle: Text(
                 _gpsAvailable == null
-                    ? 'Checking GPS…'
+                    ? l10n.gpsChecking
                     : _gpsAvailable!
-                        ? 'GPS available — see your bus on the map.'
-                        : 'GPS unavailable — turn on location to see your bus on the map.',
+                        ? l10n.gpsAvailable
+                        : l10n.gpsUnavailable,
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openLiveMap,
@@ -358,13 +384,18 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.campaign),
-              title: const Text('Announcements'),
+              title: Text(l10n.announcements),
               subtitle: Text(
                 announcements.announcements.isEmpty
-                    ? 'No announcements yet'
+                    ? l10n.noAnnouncements
                     : announcements.unreadCount > 0
-                        ? '${announcements.unreadCount} unread — latest: ${announcements.announcements.first.title}'
-                        : 'All caught up — latest: ${announcements.announcements.first.title}',
+                        ? l10n.unreadAnnouncements(
+                            announcements.unreadCount,
+                            announcements.announcements.first.title,
+                          )
+                        : l10n.allCaughtUp(
+                            announcements.announcements.first.title,
+                          ),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: _openAnnouncements,
@@ -374,29 +405,26 @@ class _HomeScreenState extends State<HomeScreen> {
           OutlinedButton.icon(
             onPressed: _openScanner,
             icon: const Icon(Icons.qr_code_scanner),
-            label: const Text('Scan ticket (conductor)'),
+            label: Text(l10n.scanTicketConductor),
           ),
           const SizedBox(height: 16),
           Text(
-            "Today's routes",
+            l10n.todaysRoutes,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Sample routes — predicted delays come from each route\'s recent history.',
-          ),
+          Text(l10n.sampleRoutesNote),
           Text(
             _recordedTrips == 0
-                ? 'No trips recorded on this device yet — predictions use the sample history for now.'
-                : '$_recordedTrips trip${_recordedTrips == 1 ? '' : 's'} recorded on this device — predictions learn from them.',
+                ? l10n.noTripsRecorded
+                : l10n.tripsRecorded(_recordedTrips),
           ),
           const SizedBox(height: 12),
           for (final route in repository.routes)
             _RouteCard(
               route: route,
               prediction: repository.predictionFor(route),
-              usesRecordedHistory:
-                  repository.usesRecordedHistory(route.id),
+              usesRecordedHistory: repository.usesRecordedHistory(route.id),
               onTicket: () => _openTicket(route),
               onStartTrip: () => _startTrip(route),
             ),
@@ -429,6 +457,7 @@ class _RouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -465,11 +494,11 @@ class _RouteCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text('${route.from} → ${route.to}'),
-            Text('Departs ${route.departureLabel}'),
+            Text(l10n.departs(route.departureLabel)),
             if (usesRecordedHistory)
-              const Text(
-                'Prediction from trips recorded on this device.',
-                style: TextStyle(fontStyle: FontStyle.italic),
+              Text(
+                l10n.predictionFromRecorded,
+                style: const TextStyle(fontStyle: FontStyle.italic),
               ),
             const SizedBox(height: 12),
             Row(
@@ -478,7 +507,7 @@ class _RouteCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onTicket,
                     icon: const Icon(Icons.qr_code_2),
-                    label: const Text('Show my ticket'),
+                    label: Text(l10n.showMyTicket),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -486,7 +515,7 @@ class _RouteCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: onStartTrip,
                     icon: const Icon(Icons.navigation),
-                    label: const Text('Start trip'),
+                    label: Text(l10n.startTrip),
                   ),
                 ),
               ],
