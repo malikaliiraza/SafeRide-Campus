@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_localization.dart';
 import 'core/app_theme.dart';
 import 'features/admin/data/admin_repository.dart';
 import 'features/alerts/domain/parent_alert_service.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   await announcementRepository.load();
   final universityProfileRepository = UniversityProfileRepository();
   await universityProfileRepository.load();
+  final languageService = await LanguageService.load();
   runApp(
     SafeRideCampusApp(
       repository: repository,
@@ -36,11 +38,12 @@ Future<void> main() async {
       sosRepository: sosRepository,
       announcementRepository: announcementRepository,
       universityProfileRepository: universityProfileRepository,
+      languageService: languageService,
     ),
   );
 }
 
-/// SafeRide Campus v0.10.0 — entry point.
+/// SafeRide Campus v0.11.0 — entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
 /// key is needed. [RouteRepository] holds the routes (sample data, clearly
@@ -62,7 +65,9 @@ Future<void> main() async {
 /// The university's own name, tagline and brand colour live in
 /// [UniversityProfileRepository] and are edited from the admin
 /// dashboard, so any university can brand the app in-app instead of
-/// the app being hard-coded to one campus.
+/// the app being hard-coded to one campus. The app speaks English and
+/// Urdu ([LanguageService]); the home screen's language switcher flips
+/// the whole app immediately and the choice is remembered.
 class SafeRideCampusApp extends StatelessWidget {
   const SafeRideCampusApp({
     required this.repository,
@@ -71,6 +76,7 @@ class SafeRideCampusApp extends StatelessWidget {
     this.sosRepository,
     this.announcementRepository,
     this.universityProfileRepository,
+    this.languageService,
     super.key,
   });
 
@@ -95,6 +101,11 @@ class SafeRideCampusApp extends StatelessWidget {
   /// provider.
   final UniversityProfileRepository? universityProfileRepository;
 
+  /// Language store; created here when a test or embedder does not pass
+  /// one, so the home screen's language switcher always has a provider.
+  /// Defaults to English; the saved choice loads in [main].
+  final LanguageService? languageService;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -111,15 +122,24 @@ class SafeRideCampusApp extends StatelessWidget {
           value: announcementRepository ?? AnnouncementRepository(),
         ),
         ChangeNotifierProvider<UniversityProfileRepository>.value(
-          value:
-              universityProfileRepository ?? UniversityProfileRepository(),
+          value: universityProfileRepository ?? UniversityProfileRepository(),
+        ),
+        ChangeNotifierProvider<LanguageService>.value(
+          value: languageService ?? LanguageService(),
         ),
       ],
-      child: MaterialApp(
-        title: 'SafeRide Campus',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        home: const HomeScreen(),
+      // Rebuilds the whole app when the language changes, so every
+      // screen re-reads its strings in the new language at once. The
+      // layout stays left-to-right in both languages.
+      child: Consumer<LanguageService>(
+        builder: (context, service, _) {
+          return MaterialApp(
+            title: service.localizations.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            home: const HomeScreen(),
+          );
+        },
       ),
     );
   }
