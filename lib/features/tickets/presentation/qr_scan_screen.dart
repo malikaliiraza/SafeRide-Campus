@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../data/ticket_repository.dart';
 import '../domain/ticket_validator.dart';
@@ -74,24 +75,24 @@ class _QrScanScreenState extends State<QrScanScreen> {
     };
   }
 
-  String _resultText() {
+  String _resultText(AppLocalizations l10n) {
     return switch (_result) {
-      TicketValidation.valid =>
-        'Valid ticket — ${_matched?.routeName ?? ''}, seat ${_matched?.seat ?? ''}. Marked used.',
-      TicketValidation.alreadyUsed =>
-        'Already used — this ticket was scanned before.',
-      TicketValidation.unknownCode =>
-        'Unknown code — no ticket with this code was issued on this phone.',
-      TicketValidation.badFormat =>
-        'Not a SafeRide ticket code — check the code and try again.',
+      TicketValidation.valid => l10n.validTicket(
+          _matched?.routeName ?? '',
+          _matched?.seat ?? '',
+        ),
+      TicketValidation.alreadyUsed => l10n.alreadyUsed,
+      TicketValidation.unknownCode => l10n.unknownCode,
+      TicketValidation.badFormat => l10n.badFormat,
       null => '',
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan ticket')),
+      appBar: AppBar(title: Text(l10n.scanTicket)),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
@@ -105,14 +106,13 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   if (code != null) _checkCode(code);
                 },
                 errorBuilder: (context, error) {
-                  return const ColoredBox(
+                  return ColoredBox(
                     color: Colors.black12,
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Camera unavailable — enter the ticket code '
-                          'below instead.',
+                          l10n.cameraUnavailableTicket,
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -123,19 +123,17 @@ class _QrScanScreenState extends State<QrScanScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Point the camera at the student\'s QR code, or type the code:',
-          ),
+          Text(l10n.pointCameraTicket),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _manualController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ticket code',
-                    hintText: 'SR-16112026-RouteA-001',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.ticketCode,
+                    hintText: l10n.ticketCodeHint,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),
@@ -144,7 +142,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                 onPressed: _validating
                     ? null
                     : () => _checkCode(_manualController.text),
-                child: const Text('Check'),
+                child: Text(l10n.check),
               ),
             ],
           ),
@@ -163,7 +161,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _resultText(),
+                      _resultText(l10n),
                       style: TextStyle(
                         color: _resultColor(),
                         fontWeight: FontWeight.w600,
@@ -178,7 +176,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _scanAnother,
-                      child: const Text('Scan another'),
+                      child: Text(l10n.scanAnother),
                     ),
                   ],
                 ),

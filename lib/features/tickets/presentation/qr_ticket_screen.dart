@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/app_localization.dart';
 import '../data/models/campus_ticket.dart';
 
 /// Shows one offline ticket as a QR code.
@@ -14,8 +15,9 @@ class QrTicketScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('My ticket')),
+      appBar: AppBar(title: Text(l10n.myTicket)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -39,8 +41,8 @@ class QrTicketScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Show this code to the conductor. It works offline.',
+                    Text(
+                      l10n.showCodeConductor,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -48,13 +50,13 @@ class QrTicketScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _TicketRow(label: 'Route', value: ticket.routeName),
+            _TicketRow(label: l10n.passRowRoute, value: ticket.routeName),
             _TicketRow(
-              label: 'Journey',
+              label: l10n.ticketRowJourney,
               value: '${ticket.from} → ${ticket.to}',
             ),
-            _TicketRow(label: 'Date', value: ticket.dateLabel),
-            _TicketRow(label: 'Seat', value: ticket.seat),
+            _TicketRow(label: l10n.ticketRowDate, value: ticket.dateLabel),
+            _TicketRow(label: l10n.ticketRowSeat, value: ticket.seat),
           ],
         ),
       ),
