@@ -1,3 +1,5 @@
+import '../../../core/app_localization.dart';
+
 /// A semester bus pass: the student's fee record and digital pass in one.
 ///
 /// The pass lives entirely on the phone, like the offline ticket: the
@@ -63,20 +65,18 @@ class BusPass {
   /// value — the student edits it to the fee their university charges.
   static const int sampleFeePkr = 12000;
 
-  /// Payment methods a student can pick from when recording a payment.
-  static const List<String> paymentMethods = <String>[
-    'Cash at transport office',
-    'Bank transfer',
-    'JazzCash',
-    'EasyPaisa',
-  ];
+  /// Payment methods a student can pick from when recording a payment —
+  /// in the app's current language. JazzCash and EasyPaisa are proper
+  /// names and stay the same in Urdu.
+  static List<String> get paymentMethods {
+    return AppLocalizations.current.paymentMethods;
+  }
 
   /// "Fall 2026" for August–December, "Summer 2026" for June–July,
-  /// "Spring 2026" for January–May.
+  /// "Spring 2026" for January–May — "خزاں 2026" / "گرمیاں 2026" /
+  /// "بہار 2026" in Urdu.
   static String defaultSemesterLabel(DateTime date) {
-    if (date.month >= 8) return 'Fall ${date.year}';
-    if (date.month >= 6) return 'Summer ${date.year}';
-    return 'Spring ${date.year}';
+    return AppLocalizations.current.defaultSemesterLabel(date);
   }
 
   /// True while the fee is paid and today is inside the validity window.
@@ -88,9 +88,7 @@ class BusPass {
 
   /// True once the validity window has passed (fee was paid).
   bool get isExpired {
-    return feePaid &&
-        validUntil != null &&
-        DateTime.now().isAfter(validUntil!);
+    return feePaid && validUntil != null && DateTime.now().isAfter(validUntil!);
   }
 
   /// Whole days left before the pass expires; 0 when it is not active.
@@ -99,31 +97,18 @@ class BusPass {
     return validUntil!.difference(DateTime.now()).inDays;
   }
 
-  /// "Active", "Fee unpaid", "Expired", or "Paid" (paid but not yet valid).
+  /// "Active", "Fee unpaid", "Expired", or "Paid" (paid but not yet valid)
+  /// — in the app's current language.
   String get statusLabel {
-    if (isActive) return 'Active';
-    if (isExpired) return 'Expired';
-    if (feePaid) return 'Paid';
-    return 'Fee unpaid';
+    final l10n = AppLocalizations.current;
+    if (isActive) return l10n.passStatusActive;
+    if (isExpired) return l10n.passStatusExpired;
+    if (feePaid) return l10n.passStatusPaid;
+    return l10n.passStatusFeeUnpaid;
   }
 
-  static const List<String> _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
   static String _dayLabel(DateTime date) {
-    return '${date.day} ${_months[date.month - 1]} ${date.year}';
+    return AppLocalizations.current.dateLabel(date);
   }
 
   String get validFromLabel {
@@ -135,7 +120,9 @@ class BusPass {
   }
 
   String get validRangeLabel {
-    if (validFrom == null || validUntil == null) return 'Not valid yet';
+    if (validFrom == null || validUntil == null) {
+      return AppLocalizations.current.notValidYet;
+    }
     return '$validFromLabel – $validUntilLabel';
   }
 
