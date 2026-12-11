@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_localization.dart';
+
 /// The university this SafeRide Campus install belongs to.
 ///
 /// The transport office sets its own name, tagline and brand colour in
@@ -24,14 +26,15 @@ class UniversityProfile {
 
   /// The five brand colours the office can pick from, keyed by the
   /// [brandColorKey] stored in the profile. Teal is the app's own deep
-  /// teal, and the fallback for unknown keys.
-  static const Map<String, ({String label, Color color})> brandColors =
-      <String, ({String label, Color color})>{
-    'teal': (label: 'Teal', color: Color(0xFF0C4444)),
-    'navy': (label: 'Navy', color: Color(0xFF1E3A5F)),
-    'green': (label: 'Green', color: Color(0xFF166534)),
-    'maroon': (label: 'Maroon', color: Color(0xFF7F1D1D)),
-    'plum': (label: 'Plum', color: Color(0xFF581C87)),
+  /// teal, and the fallback for unknown keys. Display names live in
+  /// [AppLocalizations.brandColorName] so the chips speak the app's
+  /// current language.
+  static const Map<String, Color> brandColors = <String, Color>{
+    'teal': Color(0xFF0C4444),
+    'navy': Color(0xFF1E3A5F),
+    'green': Color(0xFF166534),
+    'maroon': Color(0xFF7F1D1D),
+    'plum': Color(0xFF581C87),
   };
 
   /// The university's name, e.g. "Riphah International University".
@@ -45,8 +48,7 @@ class UniversityProfile {
 
   /// The brand colour for [brandColorKey], or teal for an unknown key.
   Color get brandColor {
-    return brandColors[brandColorKey]?.color ??
-        brandColors['teal']!.color;
+    return brandColors[brandColorKey] ?? brandColors['teal']!;
   }
 
   /// Uppercase initials of the first two words of the name, for the
@@ -97,24 +99,25 @@ class UniversityProfile {
     final tagline = json['tagline'];
     final brandColorKey = json['brandColorKey'];
     return UniversityProfile(
-      name: name is String && name.trim().isNotEmpty
-          ? name
-          : defaultProfile.name,
+      name:
+          name is String && name.trim().isNotEmpty ? name : defaultProfile.name,
       tagline: tagline is String ? tagline : defaultProfile.tagline,
-      brandColorKey: brandColorKey is String &&
-              brandColors.containsKey(brandColorKey)
-          ? brandColorKey
-          : defaultProfile.brandColorKey,
+      brandColorKey:
+          brandColorKey is String && brandColors.containsKey(brandColorKey)
+              ? brandColorKey
+              : defaultProfile.brandColorKey,
     );
   }
 
   /// An error message for an invalid university name, or null when the
-  /// name is fine: trimmed, non-empty, at most 80 characters.
+  /// name is fine: trimmed, non-empty, at most 80 characters. The message
+  /// is in the app's current language.
   static String? validateName(String value) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) return 'Enter a university name';
+    final l10n = AppLocalizations.current;
+    if (trimmed.isEmpty) return l10n.enterUniversityName;
     if (trimmed.length > 80) {
-      return 'University name must be 80 characters or fewer';
+      return l10n.universityNameTooLong;
     }
     return null;
   }
