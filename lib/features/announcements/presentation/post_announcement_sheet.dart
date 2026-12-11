@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/announcement_repository.dart';
 import '../models/announcement.dart';
@@ -37,18 +38,15 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
     final routes = context.read<RouteRepository>().routes;
     final routeName = _selectedRouteId == null
         ? null
-        : routes
-            .firstWhere((route) => route.id == _selectedRouteId)
-            .name;
-    final announcement = await context
-        .read<AnnouncementRepository>()
-        .postAnnouncement(
-          title: _titleController.text,
-          body: _bodyController.text,
-          kind: _kind,
-          routeId: _selectedRouteId,
-          routeName: routeName,
-        );
+        : routes.firstWhere((route) => route.id == _selectedRouteId).name;
+    final announcement =
+        await context.read<AnnouncementRepository>().postAnnouncement(
+              title: _titleController.text,
+              body: _bodyController.text,
+              kind: _kind,
+              routeId: _selectedRouteId,
+              routeName: routeName,
+            );
     if (!mounted) return;
     Navigator.of(context).pop(announcement);
   }
@@ -56,6 +54,7 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
   @override
   Widget build(BuildContext context) {
     final routes = context.watch<RouteRepository>().routes;
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -72,20 +71,20 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Post an announcement',
+                l10n.postAnnouncementTitle,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'e.g. Route A delayed 15 minutes',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.titleField,
+                  hintText: l10n.titleHint,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Add a title so students know what this is about.';
+                    return l10n.titleRequired;
                   }
                   return null;
                 },
@@ -93,15 +92,15 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _bodyController,
-                decoration: const InputDecoration(
-                  labelText: 'Message',
-                  hintText: 'What should students know?',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.messageField,
+                  hintText: l10n.messageHint,
+                  border: const OutlineInputBorder(),
                 ),
                 maxLines: 4,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Add the message itself.';
+                    return l10n.messageRequired;
                   }
                   return null;
                 },
@@ -109,9 +108,9 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
               const SizedBox(height: 12),
               DropdownButtonFormField<AnnouncementKind>(
                 initialValue: _kind,
-                decoration: const InputDecoration(
-                  labelText: 'Type',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.typeField,
+                  border: const OutlineInputBorder(),
                 ),
                 items: AnnouncementKind.values
                     .map(
@@ -128,14 +127,14 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
                 initialValue: _selectedRouteId,
-                decoration: const InputDecoration(
-                  labelText: 'Route',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.route,
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('All routes'),
+                    child: Text(l10n.allRoutes),
                   ),
                   for (final route in routes)
                     DropdownMenuItem<String?>(
@@ -153,14 +152,14 @@ class _PostAnnouncementSheetState extends State<PostAnnouncementSheet> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
+                      child: Text(l10n.cancel),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: _post,
-                      child: const Text('Post'),
+                      child: Text(l10n.post),
                     ),
                   ),
                 ],

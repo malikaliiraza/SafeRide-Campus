@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../data/announcement_repository.dart';
 import '../models/announcement.dart';
@@ -23,34 +24,6 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   /// Ids of announcements whose full body is expanded right now.
   final Set<String> _expandedIds = <String>{};
 
-  static const List<String> _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  /// "Just now", "Xm ago", "Xh ago", "Yesterday", or "d Mon yyyy".
-  String _relativeLabel(DateTime postedAt) {
-    final now = DateTime.now();
-    final diff = now.difference(postedAt);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    final today = DateTime(now.year, now.month, now.day);
-    final postedDay = DateTime(postedAt.year, postedAt.month, postedAt.day);
-    if (today.difference(postedDay).inDays == 1) return 'Yesterday';
-    return '${postedAt.day} ${_months[postedAt.month - 1]} ${postedAt.year}';
-  }
-
   Future<void> _toggleExpanded(Announcement announcement) async {
     await context.read<AnnouncementRepository>().markRead(announcement.id);
     if (!mounted) return;
@@ -64,19 +37,20 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   Future<void> _confirmDelete(Announcement announcement) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this announcement?'),
-        content: const Text('This cannot be undone.'),
+        title: Text(l10n.deleteAnnouncementTitle),
+        content: Text(l10n.cannotUndo),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -92,25 +66,26 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   Widget build(BuildContext context) {
     final repository = context.watch<AnnouncementRepository>();
     final announcements = repository.announcements;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Announcements'),
+        title: Text(l10n.announcements),
         actions: [
           if (repository.unreadCount > 0)
             TextButton(
               onPressed: () => repository.markAllRead(),
               style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: const Text('Mark all read'),
+              child: Text(l10n.markAllRead),
             ),
         ],
       ),
       body: announcements.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.all(AppTheme.spacing),
+          ? Padding(
+              padding: const EdgeInsets.all(AppTheme.spacing),
               child: Center(
                 child: Text(
-                  'No announcements yet — the transport office posts delay alerts and notices here.',
+                  l10n.noAnnouncementsFeed,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -154,10 +129,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                 ),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline),
-                                tooltip:
-                                    'Delete ${announcement.title}',
-                                onPressed: () =>
-                                    _confirmDelete(announcement),
+                                tooltip: 'Delete ${announcement.title}',
+                                onPressed: () => _confirmDelete(announcement),
                               ),
                             ],
                           ),
@@ -182,7 +155,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                 const SizedBox(width: 12),
                               ],
                               Text(
-                                _relativeLabel(announcement.postedAt),
+                                l10n.relativeLabel(announcement.postedAt),
                                 style: const TextStyle(
                                   color: Colors.black54,
                                 ),
