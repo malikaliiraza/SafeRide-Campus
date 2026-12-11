@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/app_localization.dart';
 import '../models/sos_alert.dart';
 
 /// Persists SOS emergency alerts on this device, so the alert history
@@ -101,7 +102,8 @@ class SosRepository extends ChangeNotifier {
     final detail = note?.trim();
     final alert = SosAlert(
       id: nextId(),
-      studentName: name.isEmpty ? 'Student' : name,
+      studentName:
+          name.isEmpty ? AppLocalizations.current.sosDefaultStudentName : name,
       routeId: routeId,
       routeName: routeName,
       reason: reason,
