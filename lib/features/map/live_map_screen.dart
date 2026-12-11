@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/app_localization.dart';
 import '../../core/app_theme.dart';
 import '../tracking/location_service.dart';
 import 'map_view_model.dart';
@@ -59,9 +60,9 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     final first = await _location.currentPosition();
     if (first != null && mounted) _onFix(first);
     _subscription = _location.positionStream().listen(
-      _onFix,
-      onError: (_) {},
-    );
+          _onFix,
+          onError: (_) {},
+        );
   }
 
   void _onFix(LiveLocation fix) {
@@ -95,7 +96,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Live map')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).liveMap)),
       body: ListenableBuilder(
         listenable: _viewModel,
         builder: (context, _) {
@@ -128,45 +129,44 @@ class _EmptyState extends StatelessWidget {
   final LocationStatus? status;
   final VoidCallback onTryAgain;
 
-  String get _detail {
+  String _detail(AppLocalizations l10n) {
     return switch (status) {
       LocationStatus.denied ||
       LocationStatus.deniedForever =>
-        'Location permission is off for this app.',
-      LocationStatus.serviceDisabled => 'Location services are off.',
-      _ => 'No GPS fix yet.',
+        l10n.locationPermissionOff,
+      LocationStatus.serviceDisabled => l10n.locationServicesOff,
+      _ => l10n.noGpsFixYet,
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(AppTheme.spacing),
       children: [
         const SizedBox(height: 48),
         const Icon(Icons.location_off, size: 64, color: AppTheme.alertAmber),
         const SizedBox(height: 16),
-        const Text(
-          'Location unavailable — turn on location to see your bus on the map',
+        Text(
+          l10n.locationUnavailableTitle,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
-          _detail,
+          _detail(l10n),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
         ElevatedButton.icon(
           onPressed: onTryAgain,
           icon: const Icon(Icons.refresh),
-          label: const Text('Try again'),
+          label: Text(l10n.tryAgain),
         ),
         const SizedBox(height: 24),
-        const Text(
-          'This map shows this phone\u2019s GPS because the phone is on '
-          'the bus. There is no backend tracking other buses — that is '
-          'on the roadmap.',
+        Text(
+          l10n.mapScopeNote,
           textAlign: TextAlign.center,
         ),
       ],
@@ -195,6 +195,7 @@ class _MapBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final centre = viewModel.centre!;
     final trail = viewModel.pathPoints;
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Expanded(
@@ -213,8 +214,7 @@ class _MapBody extends StatelessWidget {
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName:
-                        'com.malikaliiraza.saferide_campus',
+                    userAgentPackageName: 'com.malikaliiraza.saferide_campus',
                   ),
                   if (trail.length > 1)
                     PolylineLayer(
@@ -257,9 +257,9 @@ class _MapBody extends StatelessWidget {
                                 color: AppTheme.primaryTeal,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Text(
-                                'You — on the bus',
-                                style: TextStyle(
+                              child: Text(
+                                l10n.youOnTheBus,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -284,13 +284,13 @@ class _MapBody extends StatelessWidget {
                   children: [
                     _MapControlButton(
                       icon: Icons.add,
-                      tooltip: 'Zoom in',
+                      tooltip: l10n.zoomIn,
                       onPressed: onZoomIn,
                     ),
                     const SizedBox(height: 8),
                     _MapControlButton(
                       icon: Icons.remove,
-                      tooltip: 'Zoom out',
+                      tooltip: l10n.zoomOut,
                       onPressed: onZoomOut,
                     ),
                   ],
@@ -313,28 +313,26 @@ class _MapBody extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: onCentreOnMe,
                       icon: const Icon(Icons.my_location),
-                      label: const Text('Centre on me'),
+                      label: Text(l10n.centreOnMe),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text('Follow me'),
+                  Text(l10n.followMe),
                   Switch(
                     value: viewModel.followMe,
                     onChanged: viewModel.setFollowMe,
                   ),
                 ],
               ),
-              const Text(
-                'This map shows this phone\u2019s GPS because the phone is '
-                'on the bus. There is no backend tracking other buses — '
-                'that is on the roadmap.',
+              Text(
+                l10n.mapScopeNote,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
               Text(
                 trail.isEmpty
-                    ? 'Waiting for the first GPS fix…'
-                    : '${trail.length} GPS fix${trail.length == 1 ? '' : 'es'} on this trip\u2019s trail.',
+                    ? l10n.waitingFirstFix
+                    : l10n.gpsFixesTrail(trail.length),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
