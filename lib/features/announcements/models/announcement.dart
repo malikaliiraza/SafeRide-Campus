@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 
 /// One announcement posted by the transport office, read by students in
@@ -13,18 +14,16 @@ import '../../../core/app_theme.dart';
 enum AnnouncementKind { general, delay, routeChange, urgent }
 
 extension AnnouncementKindStyle on AnnouncementKind {
-  /// The label students see, e.g. "Delay alert".
+  /// The label students see, e.g. "Delay alert" — in the app's current
+  /// language.
   String get label {
-    switch (this) {
-      case AnnouncementKind.general:
-        return 'General notice';
-      case AnnouncementKind.delay:
-        return 'Delay alert';
-      case AnnouncementKind.routeChange:
-        return 'Route change';
-      case AnnouncementKind.urgent:
-        return 'Urgent alert';
-    }
+    final l10n = AppLocalizations.current;
+    return switch (this) {
+      AnnouncementKind.general => l10n.announcementKindGeneral,
+      AnnouncementKind.delay => l10n.announcementKindDelay,
+      AnnouncementKind.routeChange => l10n.announcementKindRouteChange,
+      AnnouncementKind.urgent => l10n.announcementKindUrgent,
+    };
   }
 
   /// The theme colour for the kind's chip: amber for delays, red for
