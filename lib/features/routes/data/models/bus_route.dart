@@ -1,3 +1,5 @@
+import '../../../../core/app_localization.dart';
+
 /// A campus bus route.
 ///
 /// Times are minutes after midnight, local time. [observedDelaysMinutes]
@@ -25,11 +27,12 @@ class BusRoute {
   /// Recent observed delays in minutes, newest last. Empty = no history yet.
   final List<int> observedDelaysMinutes;
 
-  /// "7:30 AM" style label for [departureMinutes].
+  /// "7:30 AM" style label for [departureMinutes] — "7:30 صبح" in Urdu.
   String get departureLabel {
     final hour24 = departureMinutes ~/ 60;
     final minute = departureMinutes % 60;
-    final period = hour24 >= 12 ? 'PM' : 'AM';
+    final l10n = AppLocalizations.current;
+    final period = hour24 >= 12 ? l10n.pm : l10n.am;
     final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
     return '$hour12:${minute.toString().padLeft(2, '0')} $period';
   }
