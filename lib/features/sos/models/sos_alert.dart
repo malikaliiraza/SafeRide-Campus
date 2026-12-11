@@ -1,3 +1,5 @@
+import '../../../core/app_localization.dart';
+
 /// One SOS emergency alert, recorded on this device ([SosRepository]).
 ///
 /// The student taps the big SOS button, picks a reason, and the alert is
@@ -16,34 +18,30 @@
 enum SosReason { accident, breakdown, medical, harassment, other }
 
 extension SosReasonLabel on SosReason {
+  /// The label in the app's current language.
   String get label {
-    switch (this) {
-      case SosReason.accident:
-        return 'Accident';
-      case SosReason.breakdown:
-        return 'Bus breakdown';
-      case SosReason.medical:
-        return 'Medical';
-      case SosReason.harassment:
-        return 'Harassment';
-      case SosReason.other:
-        return 'Other';
-    }
+    final l10n = AppLocalizations.current;
+    return switch (this) {
+      SosReason.accident => l10n.sosReasonAccident,
+      SosReason.breakdown => l10n.sosReasonBreakdown,
+      SosReason.medical => l10n.sosReasonMedical,
+      SosReason.harassment => l10n.sosReasonHarassment,
+      SosReason.other => l10n.sosReasonOther,
+    };
   }
 }
 
 enum SosStatus { active, resolved, cancelled }
 
 extension SosStatusLabel on SosStatus {
+  /// The label in the app's current language.
   String get label {
-    switch (this) {
-      case SosStatus.active:
-        return 'Active';
-      case SosStatus.resolved:
-        return 'Resolved';
-      case SosStatus.cancelled:
-        return 'Cancelled';
-    }
+    final l10n = AppLocalizations.current;
+    return switch (this) {
+      SosStatus.active => l10n.sosStatusActive,
+      SosStatus.resolved => l10n.sosStatusResolved,
+      SosStatus.cancelled => l10n.sosStatusCancelled,
+    };
   }
 }
 
@@ -101,16 +99,14 @@ class SosAlert {
   final DateTime? resolvedAt;
 
   /// "Lat 31.5204, Lon 74.3587 (±12 m)" when a position was captured,
-  /// "Location unavailable" when GPS failed — never an invented position.
+  /// the localized "Location unavailable" when GPS failed — never an
+  /// invented position.
   String get locationLabel {
-    final lat = latitude;
-    final lon = longitude;
-    if (lat == null || lon == null) return 'Location unavailable';
-    final position =
-        'Lat ${lat.toStringAsFixed(4)}, Lon ${lon.toStringAsFixed(4)}';
-    final acc = accuracy;
-    if (acc == null) return position;
-    return '$position (±${acc.toStringAsFixed(0)} m)';
+    return AppLocalizations.current.sosLocationLabel(
+      latitude,
+      longitude,
+      accuracy,
+    );
   }
 
   SosAlert copyWith({
