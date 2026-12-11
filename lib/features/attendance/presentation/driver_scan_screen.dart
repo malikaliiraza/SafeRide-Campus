@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../admin/data/admin_repository.dart';
 import '../../admin/models/admin_student.dart';
@@ -143,31 +144,34 @@ class _DriverScanScreenState extends State<DriverScanScreen> {
   }
 
   String _timeLabel(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+    return AppLocalizations.current.timeLabel(date);
   }
 
-  String _resultText() {
+  String _resultText(AppLocalizations l10n) {
     final name = _matched?.name ?? '';
     return switch (_outcome) {
-      DriverScanOutcome.boarded =>
-        '$name boarded at ${_record == null ? '' : _timeLabel(_record!.boardedAt)}.',
-      DriverScanOutcome.alreadyBoarded =>
-        '$name already boarded today'
-        '${_record == null ? '.' : ' at ${_timeLabel(_record!.boardedAt)}.'}',
-      DriverScanOutcome.wrongRoute =>
-        '$name is on ${_matched?.routeName ?? 'another route'}, not ${widget.route.name} — check the route and scan again.',
-      DriverScanOutcome.unknown =>
-        'Not recognised — mark the student manually from the list.',
+      DriverScanOutcome.boarded => l10n.boardedAtResult(
+          name,
+          _record == null ? '' : _timeLabel(_record!.boardedAt),
+        ),
+      DriverScanOutcome.alreadyBoarded => _record == null
+          ? l10n.alreadyBoarded(name)
+          : l10n.alreadyBoardedAt(name, _timeLabel(_record!.boardedAt)),
+      DriverScanOutcome.wrongRoute => l10n.wrongRoute(
+          name,
+          _matched?.routeName ?? l10n.anotherRoute,
+          widget.route.name,
+        ),
+      DriverScanOutcome.unknown => l10n.notRecognised,
       null => '',
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('Scan boarding — ${widget.route.name}')),
+      appBar: AppBar(title: Text(l10n.scanBoardingTitle(widget.route.name))),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
@@ -181,14 +185,13 @@ class _DriverScanScreenState extends State<DriverScanScreen> {
                   if (code != null) _checkCode(code);
                 },
                 errorBuilder: (context, error) {
-                  return const ColoredBox(
+                  return ColoredBox(
                     color: Colors.black12,
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(24),
                         child: Text(
-                          'Camera unavailable — enter the student ID or '
-                          'pass serial below instead.',
+                          l10n.cameraUnavailableStudent,
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -199,28 +202,25 @@ class _DriverScanScreenState extends State<DriverScanScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Point the camera at the student\'s pass QR code, or type their student ID or pass serial:',
-          ),
+          Text(l10n.pointCameraStudent),
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _manualController,
-                  decoration: const InputDecoration(
-                    labelText: 'Student ID or pass serial',
-                    hintText: 'F24-BSSE-0068 or SRP-483920',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.studentIdOrPassSerial,
+                    hintText: l10n.studentIdOrPassHint,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
-                onPressed: _checking
-                    ? null
-                    : () => _checkCode(_manualController.text),
-                child: const Text('Check'),
+                onPressed:
+                    _checking ? null : () => _checkCode(_manualController.text),
+                child: Text(l10n.check),
               ),
             ],
           ),
@@ -239,7 +239,7 @@ class _DriverScanScreenState extends State<DriverScanScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _resultText(),
+                      _resultText(l10n),
                       style: TextStyle(
                         color: _resultColor(),
                         fontWeight: FontWeight.w600,
@@ -248,7 +248,7 @@ class _DriverScanScreenState extends State<DriverScanScreen> {
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _scanAnother,
-                      child: const Text('Scan another'),
+                      child: Text(l10n.scanAnother),
                     ),
                   ],
                 ),
