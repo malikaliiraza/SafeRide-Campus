@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../attendance/data/attendance_repository.dart';
 import '../../branding/data/university_profile_repository.dart';
@@ -73,8 +74,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not share the report on this device.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).shareFailed),
         ),
       );
     }
@@ -88,13 +89,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     context.watch<AdminRepository>();
     context.watch<RouteRepository>();
 
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports'),
+        title: Text(l10n.reports),
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            tooltip: 'Share report as CSV',
+            tooltip: l10n.shareReportCsv,
             onPressed: _shareReport,
           ),
         ],
@@ -106,6 +108,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget _reportBody(AdminReport report) {
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(AppTheme.spacing),
       children: [
@@ -119,9 +122,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                 selectedColor: AppTheme.primaryTeal,
                 labelStyle: TextStyle(
                   color: _period == period ? Colors.white : null,
-                  fontWeight: _period == period
-                      ? FontWeight.w600
-                      : FontWeight.normal,
+                  fontWeight:
+                      _period == period ? FontWeight.w600 : FontWeight.normal,
                 ),
                 onSelected: (selected) {
                   if (!selected) return;
@@ -134,70 +136,60 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         Row(
           children: [
             _SummaryCard(
-              label: 'Boardings',
+              label: l10n.boardings,
               value: '${report.totalBoardings}',
             ),
             const SizedBox(width: 8),
             _SummaryCard(
-              label: 'Students boarded',
+              label: l10n.studentsBoarded,
               value: '${report.uniqueStudentsBoarded}',
             ),
             const SizedBox(width: 8),
             _SummaryCard(
-              label: 'On-time',
-              value: report.overallOnTimePercent == null
-                  ? '—'
-                  : '${report.overallOnTimePercent!.toStringAsFixed(1)}%',
+              label: l10n.onTimePercent,
+              value: l10n.onTimePercentValue(report.overallOnTimePercent),
             ),
             const SizedBox(width: 8),
             _SummaryCard(
-              label: 'Avg delay',
-              value: report.overallAverageDelay == null
-                  ? '—'
-                  : '${report.overallAverageDelay!.toStringAsFixed(1)} min',
+              label: l10n.avgDelay,
+              value: l10n.avgDelayValue(report.overallAverageDelay),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        const Card(
+        Card(
           child: ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Reports stay on this device'),
-            subtitle: Text(
-              'Built from the boarding records and trips saved on this phone — sharing a report across phones needs a backend and is coming soon.',
-            ),
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.reportsStayOnDevice),
+            subtitle: Text(l10n.reportsStaySubtitle),
           ),
         ),
         const SizedBox(height: 16),
         Text(
-          'Attendance by route',
+          l10n.attendanceByRoute,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
         if (report.totalBoardings == 0)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No boarding records yet — mark attendance in driver mode and it appears here.',
-              ),
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.noBoardingRecords),
             ),
           )
         else
           for (final row in report.attendanceRows) _attendanceCard(row),
         const SizedBox(height: 16),
         Text(
-          'Delays by route',
+          l10n.delaysByRoute,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
         if (report.totalTrips == 0)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'No trips recorded yet — complete a trip from live tracking and it appears here.',
-              ),
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.noTripsRecordedReports),
             ),
           )
         else
@@ -207,6 +199,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget _attendanceCard(RouteAttendanceRow row) {
+    final l10n = AppLocalizations.of(context);
     final percent = row.attendancePercent;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -221,17 +214,20 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             ),
             const SizedBox(height: 4),
             if (row.enrolled == 0) ...[
-              const Text('0 students enrolled'),
-              const Text('No students enrolled on this route yet'),
+              Text(l10n.zeroStudentsEnrolled),
+              Text(l10n.noStudentsEnrolledRoute),
             ] else
               Text(
-                '${row.uniqueBoarded} / ${row.enrolled} students '
-                '(${percent!.toStringAsFixed(1)}%)',
+                l10n.attendancePercentLine(
+                  row.uniqueBoarded,
+                  row.enrolled,
+                  percent!,
+                ),
               ),
             const SizedBox(height: 4),
-            Text('Boardings: ${row.boardings}'),
+            Text(l10n.boardingsLine(row.boardings)),
             Text(
-              'QR scans: ${row.scanBoardings} · Manual: ${row.manualBoardings}',
+              l10n.qrManualLine(row.scanBoardings, row.manualBoardings),
             ),
           ],
         ),
@@ -240,6 +236,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget _delayCard(RouteDelayRow row) {
+    final l10n = AppLocalizations.of(context);
     final average = row.averageDelayMinutes;
     final worst = row.worstDelayMinutes;
     return Card(
@@ -254,11 +251,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
-            Text('Trips: ${row.trips} • On time: ${row.onTimeTrips}'),
-            Text(
-              'Avg delay: ${average == null ? '—' : '${average.toStringAsFixed(1)} min'}'
-              ' • Worst delay: ${worst == null ? '—' : '$worst min'}',
-            ),
+            Text(l10n.tripsOnTimeLine(row.trips, row.onTimeTrips)),
+            Text(l10n.avgWorstDelayLine(average, worst)),
           ],
         ),
       ),

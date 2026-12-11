@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../announcements/models/announcement.dart';
 import '../../announcements/presentation/post_announcement_sheet.dart';
@@ -120,7 +121,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
     if (result == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Announcement posted')),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).announcementPosted),
+      ),
     );
   }
 
@@ -128,19 +131,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     required String label,
     required Future<void> Function() onDelete,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete $label?'),
-        content: const Text('This cannot be undone.'),
+        title: Text(l10n.deleteTitle(label)),
+        content: Text(l10n.cannotUndo),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -154,14 +158,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     final routes = context.watch<RouteRepository>();
     final universityProfile =
         context.watch<UniversityProfileRepository>().profile;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Transport office'),
+        title: Text(l10n.transportOffice),
         actions: [
           IconButton(
             icon: const Icon(Icons.bar_chart),
-            tooltip: 'Reports',
+            tooltip: l10n.reports,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -172,17 +177,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
           IconButton(
             icon: const Icon(Icons.campaign),
-            tooltip: 'Post announcement',
+            tooltip: l10n.postAnnouncement,
             onPressed: _postAnnouncement,
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,
-          tabs: const [
-            Tab(text: 'Buses'),
-            Tab(text: 'Drivers'),
-            Tab(text: 'Students'),
+          tabs: [
+            Tab(text: l10n.buses),
+            Tab(text: l10n.drivers),
+            Tab(text: l10n.students),
           ],
         ),
       ),
@@ -190,9 +195,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         onPressed: _addEntry,
         icon: const Icon(Icons.add),
         label: Text(switch (_currentKind) {
-          AdminEntryKind.bus => 'Add bus',
-          AdminEntryKind.driver => 'Add driver',
-          AdminEntryKind.student => 'Add student',
+          AdminEntryKind.bus => l10n.addBus,
+          AdminEntryKind.driver => l10n.addDriver,
+          AdminEntryKind.student => l10n.addStudent,
         }),
       ),
       body: ListView(
@@ -200,13 +205,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         children: [
           Row(
             children: [
-              _CountCard(label: 'Buses', count: admin.busCount),
+              _CountCard(label: l10n.buses, count: admin.busCount),
               const SizedBox(width: 8),
-              _CountCard(label: 'Drivers', count: admin.driverCount),
+              _CountCard(label: l10n.drivers, count: admin.driverCount),
               const SizedBox(width: 8),
-              _CountCard(label: 'Students', count: admin.studentCount),
+              _CountCard(label: l10n.students, count: admin.studentCount),
               const SizedBox(width: 8),
-              _CountCard(label: 'Routes', count: routes.routes.length),
+              _CountCard(label: l10n.routes, count: routes.routes.length),
             ],
           ),
           const SizedBox(height: 12),
@@ -224,7 +229,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
               title: Text(universityProfile.name),
               subtitle: Text(
-                '${universityProfile.tagline} — Tap to edit branding',
+                l10n.brandingTapToEdit(universityProfile.tagline),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -237,11 +242,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: 12),
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.info_outline),
-              title: Text('Records stay on this device'),
-              subtitle: Text('No account or backend yet — multi-device sync is coming soon.'),
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.recordsStayOnDevice),
+              subtitle: Text(l10n.recordsStaySubtitle),
             ),
           ),
           const SizedBox(height: 16),
@@ -257,11 +262,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: 16),
-          Text('Routes', style: Theme.of(context).textTheme.titleLarge),
+          Text(l10n.routes, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          const Text(
-            'Routes are the app\'s sample routes for now — custom routes are coming soon.',
-          ),
+          Text(l10n.routesSampleNote),
           const SizedBox(height: 8),
           for (final route in routes.routes)
             Card(
@@ -269,7 +272,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 leading: const Icon(Icons.route),
                 title: Text(route.name),
                 subtitle: Text(
-                  '${admin.studentsOnRoute(route.id).length} student(s) • Departs ${route.departureLabel}',
+                  l10n.studentsOnRoute(
+                    admin.studentsOnRoute(route.id).length,
+                    route.departureLabel,
+                  ),
                 ),
               ),
             ),
@@ -299,10 +305,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Widget _busList(AdminRepository admin) {
+    final l10n = AppLocalizations.of(context);
     if (admin.buses.isEmpty) {
-      return _emptyState(
-        'No buses yet — the transport office adds them with the Add button.',
-      );
+      return _emptyState(l10n.noBusesYet);
     }
     return ListView.builder(
       shrinkWrap: true,
@@ -315,20 +320,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             leading: const Icon(Icons.directions_bus),
             title: Text(bus.plateNumber),
             subtitle: Text(
-              'Capacity ${bus.capacity} • ${bus.routeName ?? 'No route'}',
+              l10n.capacityRoute(bus.capacity, bus.routeName),
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _StatusChip(
                   label: bus.statusLabel,
-                  color: bus.isActive
-                      ? AppTheme.onTimeGreen
-                      : AppTheme.alertAmber,
+                  color:
+                      bus.isActive ? AppTheme.onTimeGreen : AppTheme.alertAmber,
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Delete ${bus.plateNumber}',
+                  tooltip: l10n.deleteTooltip(bus.plateNumber),
                   onPressed: () => _confirmDelete(
                     label: bus.plateNumber,
                     onDelete: () => admin.removeBus(bus.id),
@@ -344,10 +348,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Widget _driverList(AdminRepository admin) {
+    final l10n = AppLocalizations.of(context);
     if (admin.drivers.isEmpty) {
-      return _emptyState(
-        'No drivers yet — the transport office adds them with the Add button.',
-      );
+      return _emptyState(l10n.noDriversYet);
     }
     return ListView.builder(
       shrinkWrap: true,
@@ -360,11 +363,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             leading: const Icon(Icons.person),
             title: Text(driver.name),
             subtitle: Text(
-              'Licence ${driver.licenceNo} • ${driver.assignedBusPlate ?? 'No bus'}',
+              l10n.licenceBus(driver.licenceNo, driver.assignedBusPlate),
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Delete ${driver.name}',
+              tooltip: l10n.deleteTooltip(driver.name),
               onPressed: () => _confirmDelete(
                 label: driver.name,
                 onDelete: () => admin.removeDriver(driver.id),
@@ -378,10 +381,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Widget _studentList(AdminRepository admin) {
+    final l10n = AppLocalizations.of(context);
     if (admin.students.isEmpty) {
-      return _emptyState(
-        'No students yet — the transport office adds them with the Add button.',
-      );
+      return _emptyState(l10n.noStudentsYet);
     }
     return ListView.builder(
       shrinkWrap: true,
@@ -405,7 +407,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Delete ${student.name}',
+                  tooltip: l10n.deleteTooltip(student.name),
                   onPressed: () => _confirmDelete(
                     label: student.name,
                     onDelete: () => admin.removeStudent(student.id),

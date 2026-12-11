@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/admin_repository.dart';
@@ -97,23 +98,24 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
 
   String? _requiredValidator(String? value, String label) {
     if (value == null || value.trim().isEmpty) {
-      return '$label is required';
+      return AppLocalizations.of(context).requiredField(label);
     }
     return null;
   }
 
   String? _capacityValidator(String? value) {
+    final l10n = AppLocalizations.of(context);
     final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null) return 'Capacity must be a number';
-    if (parsed <= 0) return 'Capacity must be more than 0';
+    if (parsed == null) return l10n.capacityMustBeNumber;
+    if (parsed <= 0) return l10n.capacityMustBeMoreThanZero;
     return null;
   }
 
   void _save() {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fix the highlighted fields.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).fixFields),
         ),
       );
       return;
@@ -154,7 +156,9 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
       case AdminEntryKind.student:
         if (_selectedRouteId == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Please pick a route.')),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).pickRoute),
+            ),
           );
           return;
         }
@@ -178,14 +182,15 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
   }
 
   String get _title {
-    final action = widget.isEditing ? 'Edit' : 'Add';
+    final l10n = AppLocalizations.of(context);
+    final editing = widget.isEditing;
     switch (widget.kind) {
       case AdminEntryKind.bus:
-        return '$action bus';
+        return editing ? l10n.editBusTitle : l10n.addBusTitle;
       case AdminEntryKind.driver:
-        return '$action driver';
+        return editing ? l10n.editDriverTitle : l10n.addDriverTitle;
       case AdminEntryKind.student:
-        return '$action student';
+        return editing ? l10n.editStudentTitle : l10n.addStudentTitle;
     }
   }
 
@@ -193,6 +198,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
   Widget build(BuildContext context) {
     final routes = context.watch<RouteRepository>().routes;
     final buses = context.watch<AdminRepository>().buses;
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -214,7 +220,7 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _save,
-                child: Text(widget.isEditing ? 'Save changes' : 'Add'),
+                child: Text(widget.isEditing ? l10n.saveChanges : l10n.add),
               ),
             ],
           ),
@@ -227,28 +233,29 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
     List<BusRoute> routes,
     List<AdminBus> buses,
   ) {
+    final l10n = AppLocalizations.of(context);
     switch (widget.kind) {
       case AdminEntryKind.bus:
         return <Widget>[
           TextFormField(
             controller: _firstController,
-            decoration: const InputDecoration(labelText: 'Plate number'),
+            decoration: InputDecoration(labelText: l10n.plateNumber),
             textCapitalization: TextCapitalization.characters,
-            validator: (value) => _requiredValidator(value, 'Plate number'),
+            validator: (value) => _requiredValidator(value, l10n.plateNumber),
           ),
           TextFormField(
             controller: _secondController,
-            decoration: const InputDecoration(labelText: 'Capacity (seats)'),
+            decoration: InputDecoration(labelText: l10n.capacitySeats),
             keyboardType: TextInputType.number,
             validator: _capacityValidator,
           ),
           DropdownButtonFormField<String?>(
             initialValue: _selectedRouteId,
-            decoration: const InputDecoration(labelText: 'Route'),
+            decoration: InputDecoration(labelText: l10n.route),
             items: <DropdownMenuItem<String?>>[
-              const DropdownMenuItem<String?>(
+              DropdownMenuItem<String?>(
                 value: null,
-                child: Text('No route'),
+                child: Text(l10n.noRoute),
               ),
               for (final route in routes)
                 DropdownMenuItem<String?>(
@@ -261,8 +268,8 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
             },
           ),
           SwitchListTile(
-            title: const Text('Active'),
-            subtitle: const Text('Inactive buses stay listed but are out of service.'),
+            title: Text(l10n.active),
+            subtitle: Text(l10n.inactiveBusesNote),
             value: _isActive,
             onChanged: (value) => setState(() => _isActive = value),
           ),
@@ -271,27 +278,27 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
         return <Widget>[
           TextFormField(
             controller: _firstController,
-            decoration: const InputDecoration(labelText: 'Full name'),
+            decoration: InputDecoration(labelText: l10n.fullName),
             textCapitalization: TextCapitalization.words,
-            validator: (value) => _requiredValidator(value, 'Name'),
+            validator: (value) => _requiredValidator(value, l10n.name),
           ),
           TextFormField(
             controller: _secondController,
-            decoration: const InputDecoration(labelText: 'Phone'),
+            decoration: InputDecoration(labelText: l10n.phone),
             keyboardType: TextInputType.phone,
           ),
           TextFormField(
             controller: _thirdController,
-            decoration: const InputDecoration(labelText: 'Licence number'),
-            validator: (value) => _requiredValidator(value, 'Licence number'),
+            decoration: InputDecoration(labelText: l10n.licenceNumber),
+            validator: (value) => _requiredValidator(value, l10n.licenceNumber),
           ),
           DropdownButtonFormField<String?>(
             initialValue: _selectedBusId,
-            decoration: const InputDecoration(labelText: 'Assigned bus'),
+            decoration: InputDecoration(labelText: l10n.assignedBus),
             items: <DropdownMenuItem<String?>>[
-              const DropdownMenuItem<String?>(
+              DropdownMenuItem<String?>(
                 value: null,
-                child: Text('No bus'),
+                child: Text(l10n.noBus),
               ),
               for (final bus in buses)
                 DropdownMenuItem<String?>(
@@ -308,32 +315,32 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
         return <Widget>[
           TextFormField(
             controller: _firstController,
-            decoration: const InputDecoration(labelText: 'Full name'),
+            decoration: InputDecoration(labelText: l10n.fullName),
             textCapitalization: TextCapitalization.words,
-            validator: (value) => _requiredValidator(value, 'Name'),
+            validator: (value) => _requiredValidator(value, l10n.name),
           ),
           TextFormField(
             controller: _secondController,
-            decoration:
-                const InputDecoration(labelText: 'Student ID (e.g. CMS number)'),
-            validator: (value) => _requiredValidator(value, 'Student ID'),
+            decoration: InputDecoration(labelText: l10n.studentIdHint),
+            validator: (value) =>
+                _requiredValidator(value, l10n.passRowStudentId),
           ),
           TextFormField(
             controller: _thirdController,
-            decoration: const InputDecoration(labelText: 'Phone'),
+            decoration: InputDecoration(labelText: l10n.phone),
             keyboardType: TextInputType.phone,
           ),
           TextFormField(
             controller: _fourthController,
-            decoration: const InputDecoration(
-              labelText: 'Pass serial (optional)',
-              hintText: 'SRP-483920 — from the student\'s digital bus pass',
+            decoration: InputDecoration(
+              labelText: l10n.passSerialOptional,
+              hintText: l10n.passSerialHint,
             ),
             textCapitalization: TextCapitalization.characters,
           ),
           DropdownButtonFormField<String?>(
             initialValue: _selectedRouteId,
-            decoration: const InputDecoration(labelText: 'Route'),
+            decoration: InputDecoration(labelText: l10n.route),
             items: <DropdownMenuItem<String?>>[
               for (final route in routes)
                 DropdownMenuItem<String?>(
@@ -346,8 +353,8 @@ class _AdminEntrySheetState extends State<AdminEntrySheet> {
             },
           ),
           SwitchListTile(
-            title: const Text('Semester fee paid'),
-            subtitle: const Text('Mark paid only after the office has confirmed the payment.'),
+            title: Text(l10n.semesterFeePaid),
+            subtitle: Text(l10n.markPaidNote),
             value: _feePaid,
             onChanged: (value) => setState(() => _feePaid = value),
           ),
