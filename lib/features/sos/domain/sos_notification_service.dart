@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../../core/app_localization.dart';
 import '../models/sos_alert.dart';
 
 /// Fires an SOS alert as a local notification on this phone, following
@@ -42,16 +43,16 @@ class SosNotificationService {
 
   /// "SOS alert — Medical — Ali Raza on Route A at 07:42. Location
   /// unavailable." The route part is dropped when no route was picked.
+  /// Composed in the app's current language.
   String composeSosMessage(SosAlert alert) {
-    final time =
-        '${alert.triggeredAt.hour.toString().padLeft(2, '0')}:'
-        '${alert.triggeredAt.minute.toString().padLeft(2, '0')}';
-    final route = alert.routeName;
-    final where = route == null
-        ? 'at $time'
-        : 'on $route at $time';
-    return 'SOS alert — ${alert.reason.label} — ${alert.studentName} '
-        '$where. ${alert.locationLabel}.';
+    final l10n = AppLocalizations.current;
+    return l10n.sosMessage(
+      reasonLabel: alert.reason.label,
+      studentName: alert.studentName,
+      routeName: alert.routeName,
+      time: l10n.timeLabel(alert.triggeredAt),
+      locationLabel: alert.locationLabel,
+    );
   }
 
   /// Shows the SOS alert as a local notification on this phone. Returns
@@ -66,15 +67,14 @@ class SosNotificationService {
         android: AndroidNotificationDetails(
           'saferide_sos',
           'SOS emergency',
-          channelDescription:
-              'Emergency SOS alerts raised from this phone',
+          channelDescription: 'Emergency SOS alerts raised from this phone',
           importance: Importance.max,
           priority: Priority.high,
         ),
       );
       await _plugin.show(
         1,
-        'SOS emergency alert',
+        AppLocalizations.current.sosNotificationTitle,
         composeSosMessage(alert),
         details,
       );
