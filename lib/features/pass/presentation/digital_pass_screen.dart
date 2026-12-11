@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../branding/data/university_profile_repository.dart';
 import '../../routes/data/models/bus_route.dart';
@@ -71,16 +72,17 @@ class _DigitalPassScreenState extends State<DigitalPassScreen> {
     final fee = int.tryParse(_feeController.text.trim());
     final routes = context.read<RouteRepository>().routes;
     final route = routes.where((r) => r.id == _selectedRouteId).firstOrNull;
+    final l10n = AppLocalizations.of(context);
     if (name.isEmpty || studentId.isEmpty || semester.isEmpty) {
-      setState(() => _error = 'Fill in your name, student ID and semester.');
+      setState(() => _error = l10n.fillNameIdSemester);
       return;
     }
     if (fee == null || fee <= 0) {
-      setState(() => _error = 'Enter the semester fee in rupees.');
+      setState(() => _error = l10n.enterSemesterFee);
       return;
     }
     if (route == null) {
-      setState(() => _error = 'Pick your bus route.');
+      setState(() => _error = l10n.pickYourRoute);
       return;
     }
     final pass = BusPass(
@@ -111,21 +113,20 @@ class _DigitalPassScreenState extends State<DigitalPassScreen> {
   }
 
   Future<void> _removePass() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove bus pass?'),
-        content: const Text(
-          'This deletes the pass and its fee record from this phone.',
-        ),
+        title: Text(l10n.removeBusPassTitle),
+        content: Text(l10n.removeBusPassBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(l10n.keepIt),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(l10n.remove),
           ),
         ],
       ),
@@ -145,15 +146,16 @@ class _DigitalPassScreenState extends State<DigitalPassScreen> {
   @override
   Widget build(BuildContext context) {
     final routes = context.watch<RouteRepository>().routes;
+    final l10n = AppLocalizations.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('My bus pass')),
+        appBar: AppBar(title: Text(l10n.myBusPass)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final pass = _pass;
     return Scaffold(
-      appBar: AppBar(title: const Text('My bus pass')),
+      appBar: AppBar(title: Text(l10n.myBusPass)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: pass == null
@@ -206,37 +208,35 @@ class _SetupForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Set up your semester bus pass. It lives only on this phone — '
-          'no account needed.',
-        ),
+        Text(l10n.setupPassIntro),
         const SizedBox(height: 16),
         TextField(
           controller: nameController,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Full name',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.fullName,
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: idController,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Student ID (e.g. CMS number)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.studentIdHint,
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: selectedRouteId,
-          decoration: const InputDecoration(
-            labelText: 'Bus route',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.busRouteField,
+            border: const OutlineInputBorder(),
           ),
           items: routes
               .map(
@@ -251,25 +251,22 @@ class _SetupForm extends StatelessWidget {
         const SizedBox(height: 12),
         TextField(
           controller: semesterController,
-          decoration: const InputDecoration(
-            labelText: 'Semester (e.g. Fall 2026)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.semesterField,
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: feeController,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Semester fee (Rs.)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.semesterFeeField,
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'The fee starts at a sample Rs. 12,000 — change it to the fee '
-          'your university charges. No real university fee is bundled.',
-        ),
+        Text(l10n.feeStartsSample),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(error!, style: const TextStyle(color: AppTheme.dangerRed)),
@@ -277,7 +274,7 @@ class _SetupForm extends StatelessWidget {
         const SizedBox(height: 24),
         ElevatedButton(
           onPressed: onCreate,
-          child: const Text('Create my bus pass'),
+          child: Text(l10n.createMyBusPass),
         ),
       ],
     );
@@ -301,6 +298,7 @@ class _PassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final universityProfile =
         context.watch<UniversityProfileRepository>().profile;
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -346,8 +344,8 @@ class _PassCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Show this code to the conductor. It works offline.',
+                Text(
+                  l10n.showCodeConductor,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -355,24 +353,24 @@ class _PassCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        _PassRow(label: 'Student', value: pass.studentName),
-        _PassRow(label: 'Student ID', value: pass.studentId),
-        _PassRow(label: 'Route', value: pass.routeName),
-        _PassRow(label: 'Semester', value: pass.semesterLabel),
+        _PassRow(label: l10n.passRowStudent, value: pass.studentName),
+        _PassRow(label: l10n.passRowStudentId, value: pass.studentId),
+        _PassRow(label: l10n.passRowRoute, value: pass.routeName),
+        _PassRow(label: l10n.passRowSemester, value: pass.semesterLabel),
         _PassRow(
-          label: 'Semester fee',
-          value: 'Rs. ${pass.feeAmountPkr}',
+          label: l10n.passRowSemesterFee,
+          value: l10n.feeAmount(pass.feeAmountPkr),
         ),
         _PassRow(
-          label: 'Fee',
+          label: l10n.passRowFee,
           value: pass.feePaid
-              ? 'Paid via ${pass.paidVia ?? '—'} on ${pass.paidAtLabel}'
-              : 'Unpaid',
+              ? l10n.feePaidVia(pass.paidVia ?? '—', pass.paidAtLabel)
+              : l10n.feeUnpaid,
         ),
-        _PassRow(label: 'Valid', value: pass.validRangeLabel),
+        _PassRow(label: l10n.passRowValid, value: pass.validRangeLabel),
         if (pass.isActive)
           _PassRow(
-            label: 'Days left',
+            label: l10n.passRowDaysLeft,
             value: '${pass.daysLeft}',
           ),
         const SizedBox(height: 24),
@@ -380,11 +378,11 @@ class _PassCard extends StatelessWidget {
           ElevatedButton(
             onPressed: onPayFee,
             child: Text(
-              pass.isExpired ? 'Renew — pay semester fee' : 'Pay semester fee',
+              pass.isExpired ? l10n.renewPayFee : l10n.paySemesterFee,
             ),
           ),
         if (!pass.isActive) const SizedBox(height: 12),
-        TextButton(onPressed: onRemove, child: const Text('Remove pass')),
+        TextButton(onPressed: onRemove, child: Text(l10n.removePass)),
       ],
     );
   }

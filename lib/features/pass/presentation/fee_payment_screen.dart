@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_localization.dart';
 import '../data/bus_pass_repository.dart';
 import '../models/bus_pass.dart';
 
@@ -42,7 +43,7 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
   Future<void> _confirmPayment() async {
     final amount = int.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
-      setState(() => _error = 'Enter the fee amount in rupees.');
+      setState(() => _error = AppLocalizations.of(context).enterFeeAmount);
       return;
     }
     setState(() {
@@ -60,7 +61,7 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Fee recorded — your pass is active until ${paid.validUntilLabel}.',
+          AppLocalizations.of(context).feeRecordedUntil(paid.validUntilLabel),
         ),
       ),
     );
@@ -68,8 +69,9 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Pay semester fee')),
+      appBar: AppBar(title: Text(l10n.paySemesterFee)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -89,11 +91,7 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
                       '${widget.pass.routeName} • ${widget.pass.semesterLabel}',
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'This records the payment on this phone so your pass '
-                      'shows as active. It does not move money — pay the '
-                      'university first, then record it here.',
-                    ),
+                    Text(l10n.paymentRecordsNote),
                   ],
                 ),
               ),
@@ -103,7 +101,7 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
               controller: _amountController,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Amount paid (Rs.)',
+                labelText: l10n.amountPaid,
                 errorText: _error,
                 border: const OutlineInputBorder(),
               ),
@@ -111,9 +109,9 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _method,
-              decoration: const InputDecoration(
-                labelText: 'Paid via',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.paidViaField,
+                border: const OutlineInputBorder(),
               ),
               items: BusPass.paymentMethods
                   .map(
@@ -130,7 +128,7 @@ class _FeePaymentScreenState extends State<FeePaymentScreen> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _saving ? null : _confirmPayment,
-              child: const Text('Record fee as paid'),
+              child: Text(l10n.recordFeeAsPaid),
             ),
           ],
         ),
