@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_localization.dart';
 import '../../../core/app_theme.dart';
 import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
@@ -16,10 +17,10 @@ import '../models/sos_alert.dart';
 /// Tapping the button opens a confirm sheet — the student picks a reason,
 /// optionally a route and a name, and sends. The phone's GPS position is
 /// captured best-effort: when GPS fails the alert still goes out, with
-/// "Location unavailable" shown honestly. While an alert is active the
-/// screen shows it with its reason, route, time, location and elapsed
-/// time, plus Cancel (with a confirm) and Resolve. Below is the alert
-/// history, newest first.
+/// the localized "Location unavailable" shown honestly. While an alert is
+/// active the screen shows it with its reason, route, time, location and
+/// elapsed time, plus Cancel (with a confirm) and Resolve. Below is the
+/// alert history, newest first.
 ///
 /// The alert is recorded on this device and shown as a notification here.
 /// Sending it to the university or a parent's own phone needs a backend —
@@ -52,17 +53,11 @@ class _SosScreenState extends State<SosScreen> {
     super.dispose();
   }
 
-  String _timeLabel(DateTime date) {
-    final hour = date.hour.toString().padLeft(2, '0');
-    final minute = date.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
-  }
-
-  String _elapsedLabel(DateTime from) {
+  String _elapsedLabel(DateTime from, AppLocalizations l10n) {
     final minutes = DateTime.now().difference(from).inMinutes;
-    if (minutes < 1) return 'just now';
-    if (minutes == 1) return '1 min ago';
-    return '$minutes min ago';
+    if (minutes < 1) return l10n.justNow;
+    if (minutes == 1) return l10n.minutesAgo(1);
+    return l10n.minutesAgo(minutes);
   }
 
   Future<void> _openConfirmSheet() async {
@@ -95,9 +90,7 @@ class _SosScreenState extends State<SosScreen> {
     );
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('SOS alert raised — recorded on this phone.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).sosRaisedSnack)),
       );
     }
   }
@@ -133,23 +126,25 @@ class _SosScreenState extends State<SosScreen> {
   }
 
   Future<void> _cancelAlert(SosAlert alert) async {
+    final l10n = AppLocalizations.of(context);
     final cancel = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel SOS alert?'),
+        title: Text(l10n.sosCancelTitle),
         content: Text(
-          'The ${alert.reason.label.toLowerCase()} alert raised at '
-          '${_timeLabel(alert.triggeredAt)} will be marked cancelled. '
-          'Only cancel a false alarm.',
+          l10n.sosCancelBody(
+            alert.reason.label.toLowerCase(),
+            l10n.timeLabel(alert.triggeredAt),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep alert'),
+            child: Text(l10n.sosKeepAlert),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Yes, cancel'),
+            child: Text(l10n.sosYesCancel),
           ),
         ],
       ),
@@ -163,7 +158,7 @@ class _SosScreenState extends State<SosScreen> {
     await context.read<SosRepository>().resolveAlert(alert.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('SOS alert resolved.')),
+      SnackBar(content: Text(AppLocalizations.of(context).sosResolvedSnack)),
     );
   }
 
@@ -183,17 +178,18 @@ class _SosScreenState extends State<SosScreen> {
     final sos = context.watch<SosRepository>();
     final active = sos.activeAlert;
     final history = sos.history;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('SOS — Emergency')),
+      appBar: AppBar(title: Text(l10n.sosEmergency)),
       body: ListView(
         padding: const EdgeInsets.all(AppTheme.spacing),
         children: [
           if (active != null)
             _ActiveAlertCard(
               alert: active,
-              timeLabel: _timeLabel(active.triggeredAt),
-              elapsedLabel: _elapsedLabel(active.triggeredAt),
+              timeLabel: l10n.timeLabel(active.triggeredAt),
+              elapsedLabel: _elapsedLabel(active.triggeredAt, l10n),
               onCancel: () => _cancelAlert(active),
               onResolve: () => _resolveAlert(active),
             )
@@ -204,9 +200,12 @@ class _SosScreenState extends State<SosScreen> {
               child: ElevatedButton.icon(
                 onPressed: _sending ? null : _openConfirmSheet,
                 icon: const Icon(Icons.sos, size: 36),
-                label: const Text(
-                  'SOS — Emergency',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                label: Text(
+                  l10n.sosEmergency,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.dangerRed,
@@ -218,31 +217,28 @@ class _SosScreenState extends State<SosScreen> {
               ),
             ),
           const SizedBox(height: 8),
-          const Text(
-            'Tap SOS only in a real emergency. The alert is recorded on '
-            'this device and shown as a notification here. Sending it to '
-            'the university or a parent\'s own phone needs a backend — '
-            'roadmap.',
-            style: TextStyle(fontStyle: FontStyle.italic),
+          Text(
+            l10n.sosTapOnlyReal,
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
           const SizedBox(height: 20),
           Text(
-            'Alert history',
+            l10n.sosAlertHistory,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
           if (history.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No SOS alerts yet.'),
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.sosNoAlerts),
               ),
             )
           else
             for (final alert in history)
               _HistoryRow(
                 alert: alert,
-                timeLabel: _timeLabel(alert.triggeredAt),
+                timeLabel: l10n.timeLabel(alert.triggeredAt),
                 statusColor: _statusColor(alert.status),
               ),
         ],
@@ -268,6 +264,7 @@ class _ActiveAlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       color: AppTheme.dangerRed,
       child: Padding(
@@ -279,10 +276,10 @@ class _ActiveAlertCard extends StatelessWidget {
               children: [
                 const Icon(Icons.warning_amber, color: Colors.white),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'SOS alert active',
-                    style: TextStyle(
+                    l10n.sosActive,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -305,7 +302,7 @@ class _ActiveAlertCard extends StatelessWidget {
             ),
             Text(
               alert.routeName == null
-                  ? 'No route selected • $timeLabel'
+                  ? l10n.sosNoRouteTime(timeLabel)
                   : '${alert.routeName} • $timeLabel',
               style: const TextStyle(color: Colors.white),
             ),
@@ -328,7 +325,7 @@ class _ActiveAlertCard extends StatelessWidget {
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white),
                     ),
-                    child: const Text('Cancel alert'),
+                    child: Text(l10n.sosCancelAlert),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -339,7 +336,7 @@ class _ActiveAlertCard extends StatelessWidget {
                       backgroundColor: Colors.white,
                       foregroundColor: AppTheme.dangerRed,
                     ),
-                    child: const Text('Resolve'),
+                    child: Text(l10n.sosResolve),
                   ),
                 ),
               ],
@@ -440,6 +437,7 @@ class _SosConfirmSheetState extends State<_SosConfirmSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
@@ -453,18 +451,15 @@ class _SosConfirmSheetState extends State<_SosConfirmSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Raise an SOS alert?',
+              l10n.sosRaiseTitle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
-            const Text(
-              'This records an emergency alert on this phone. Only send '
-              'one in a real emergency.',
-            ),
+            Text(l10n.sosRaiseBody),
             const SizedBox(height: 16),
-            const Text(
-              'What is happening?',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              l10n.sosWhatHappening,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -484,14 +479,14 @@ class _SosConfirmSheetState extends State<_SosConfirmSheet> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String?>(
               initialValue: _routeId,
-              decoration: const InputDecoration(
-                labelText: 'Route (optional)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.sosRouteOptional,
+                border: const OutlineInputBorder(),
               ),
               items: <DropdownMenuItem<String?>>[
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(
                   value: null,
-                  child: Text('No route selected'),
+                  child: Text(l10n.sosNoRouteSelected),
                 ),
                 for (final route in widget.routes)
                   DropdownMenuItem<String?>(
@@ -506,19 +501,19 @@ class _SosConfirmSheetState extends State<_SosConfirmSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Your name (optional)',
-                hintText: 'Student',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.sosYourNameOptional,
+                hintText: l10n.sosNameHint,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _noteController,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                hintText: 'e.g. Bus stopped near the main gate',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.sosNoteOptional,
+                hintText: l10n.sosNoteHint,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
@@ -537,7 +532,7 @@ class _SosConfirmSheetState extends State<_SosConfirmSheet> {
                         );
                       },
                 icon: const Icon(Icons.sos),
-                label: const Text('Send SOS alert'),
+                label: Text(l10n.sosSend),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.dangerRed,
                   foregroundColor: Colors.white,
