@@ -18,6 +18,7 @@ Future<void> main() async {
   await ParentAlertService.initNotifications();
   await SosNotificationService.initNotifications();
   final repository = RouteRepository();
+  await repository.loadCustomRoutes();
   await repository.loadRecordedHistory();
   final adminRepository = AdminRepository();
   await adminRepository.load();
@@ -43,11 +44,13 @@ Future<void> main() async {
   );
 }
 
-/// SafeRide Campus v0.11.0 — entry point.
+/// SafeRide Campus v0.12.0, entry point.
 ///
 /// The app runs fully offline on the device: no backend, account, or API
-/// key is needed. [RouteRepository] holds the routes (sample data, clearly
-/// marked); trips recorded on this device replace the sample delays, live
+/// key is needed. [RouteRepository] holds the routes: the bundled sample
+/// routes, clearly marked, plus the custom routes the transport office
+/// defines itself in the admin dashboard and saves on this device. Trips
+/// recorded on this device replace the sample delays, live
 /// GPS tracking runs on the trip screen, the live map shows the phone's
 /// own GPS position on OpenStreetMap with the trail of fixes from the
 /// current session, tickets are issued and validated on the phone, and
