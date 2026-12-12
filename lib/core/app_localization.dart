@@ -174,7 +174,9 @@ class AppLocalizations {
     'scanTicketConductor': 'Scan ticket (conductor)',
     'todaysRoutes': "Today's routes",
     'sampleRoutesNote':
-        "Sample routes — predicted delays come from each route's recent history.",
+        "Sample routes, marked Sample. Predicted delays come from each route's recent history.",
+    'routesWithCustomNote':
+        "Your transport office routes are shown with the sample routes, which are marked Sample. Predicted delays come from each route's recent history.",
     'noTripsRecorded':
         'No trips recorded on this device yet — predictions use the sample history for now.',
     'tripsRecordedSingular':
@@ -248,7 +250,26 @@ class AppLocalizations {
     'recordsStaySubtitle':
         'No account or backend yet — multi-device sync is coming soon.',
     'routesSampleNote':
-        "Routes are the app's sample routes for now — custom routes are coming soon.",
+        'Sample routes are marked Sample and cannot be changed. Routes you add are saved on this device only.',
+    'addRoute': 'Add route',
+    'editRouteTitle': 'Edit route',
+    'editTooltip': 'Edit {label}',
+    'sampleRouteLabel': 'Sample',
+    'customRouteLabel': 'Your route',
+    'routeNameField': 'Route name',
+    'routeNameHint': 'e.g. Route D',
+    'routeFromField': 'From',
+    'routeFromHint': 'e.g. Hostel Gate',
+    'routeToField': 'To',
+    'routeToHint': 'e.g. Main Campus',
+    'departureTimeField': 'Departure time',
+    'routeNameTooLong': 'Route name must be {n} characters or fewer',
+    'routePlaceTooLong': '{label} must be {n} characters or fewer',
+    'newRouteHistoryNote':
+        'A new route has no trip history yet, so it shows as on time until trips on it are recorded on this device.',
+    'routeAdded': 'Route added',
+    'routeUpdated': 'Route saved',
+    'routeDeleted': 'Route deleted',
     'studentsOnRouteSingular': '1 student • Departs {departure}',
     'studentsOnRoutePlural': '{n} students • Departs {departure}',
     'noBusesYet':
@@ -578,7 +599,9 @@ class AppLocalizations {
     'scanTicketConductor': 'ٹکٹ اسکین کریں (کنڈکٹر)',
     'todaysRoutes': 'آج کے روٹس',
     'sampleRoutesNote':
-        'نمونہ روٹس — متوقع تاخیر ہر روٹ کی حالیہ تاریخ سے آتی ہے۔',
+        'نمونہ روٹس، جن پر نمونہ لکھا ہے۔ متوقع تاخیر ہر روٹ کی حالیہ تاریخ سے آتی ہے۔',
+    'routesWithCustomNote':
+        'آپ کے ٹرانسپورٹ آفس کے روٹس نمونہ روٹس کے ساتھ دکھائے گئے ہیں، جن پر نمونہ لکھا ہے۔ متوقع تاخیر ہر روٹ کی حالیہ تاریخ سے آتی ہے۔',
     'noTripsRecorded':
         'اس آلے پر ابھی کوئی سفر ریکارڈ نہیں ہوا — پیش گوئیاں فی الحال نمونہ تاریخ استعمال کرتی ہیں۔',
     'tripsRecordedSingular':
@@ -652,7 +675,26 @@ class AppLocalizations {
     'recordsStaySubtitle':
         'ابھی کوئی اکاؤنٹ یا بیک اینڈ نہیں ہے — کئی آلات پر ہم آہنگی جلد آ رہی ہے۔',
     'routesSampleNote':
-        'روٹس فی الحال ایپ کے نمونہ روٹس ہیں — اپنے روٹس جلد آ رہے ہیں۔',
+        'نمونہ روٹس پر نمونہ لکھا ہے اور انہیں بدلا نہیں جا سکتا۔ جو روٹس آپ شامل کریں گے وہ صرف اسی آلے پر محفوظ ہوں گے۔',
+    'addRoute': 'روٹ شامل کریں',
+    'editRouteTitle': 'روٹ میں ترمیم کریں',
+    'editTooltip': '{label} میں ترمیم کریں',
+    'sampleRouteLabel': 'نمونہ',
+    'customRouteLabel': 'آپ کا روٹ',
+    'routeNameField': 'روٹ کا نام',
+    'routeNameHint': 'مثلاً روٹ ڈی',
+    'routeFromField': 'کہاں سے',
+    'routeFromHint': 'مثلاً ہاسٹل گیٹ',
+    'routeToField': 'کہاں تک',
+    'routeToHint': 'مثلاً مین کیمپس',
+    'departureTimeField': 'روانگی کا وقت',
+    'routeNameTooLong': 'روٹ کا نام {n} حروف یا اس سے کم ہونا چاہیے',
+    'routePlaceTooLong': '{label} {n} حروف یا اس سے کم ہونا چاہیے',
+    'newRouteHistoryNote':
+        'نئے روٹ کی ابھی کوئی سفری تاریخ نہیں ہے، اس لیے یہ وقت پر دکھایا جائے گا جب تک اس پر سفر اس آلے پر ریکارڈ نہ ہوں۔',
+    'routeAdded': 'روٹ شامل کر دیا گیا',
+    'routeUpdated': 'روٹ محفوظ کر دیا گیا',
+    'routeDeleted': 'روٹ حذف کر دیا گیا',
     'studentsOnRouteSingular': '1 طالب علم • روانگی {departure}',
     'studentsOnRoutePlural': '{n} طلبہ • روانگی {departure}',
     'noBusesYet':
@@ -1107,6 +1149,7 @@ class AppLocalizations {
   String get scanTicketConductor => _t('scanTicketConductor');
   String get todaysRoutes => _t('todaysRoutes');
   String get sampleRoutesNote => _t('sampleRoutesNote');
+  String get routesWithCustomNote => _t('routesWithCustomNote');
   String get noTripsRecorded => _t('noTripsRecorded');
   String get predictionFromRecorded => _t('predictionFromRecorded');
   String get showMyTicket => _t('showMyTicket');
@@ -1275,6 +1318,29 @@ class AppLocalizations {
   String get recordsStayOnDevice => _t('recordsStayOnDevice');
   String get recordsStaySubtitle => _t('recordsStaySubtitle');
   String get routesSampleNote => _t('routesSampleNote');
+  String get addRoute => _t('addRoute');
+  String get editRouteTitle => _t('editRouteTitle');
+  String get sampleRouteLabel => _t('sampleRouteLabel');
+  String get customRouteLabel => _t('customRouteLabel');
+  String get routeNameField => _t('routeNameField');
+  String get routeNameHint => _t('routeNameHint');
+  String get routeFromField => _t('routeFromField');
+  String get routeFromHint => _t('routeFromHint');
+  String get routeToField => _t('routeToField');
+  String get routeToHint => _t('routeToHint');
+  String get departureTimeField => _t('departureTimeField');
+  String get newRouteHistoryNote => _t('newRouteHistoryNote');
+  String get routeAdded => _t('routeAdded');
+  String get routeUpdated => _t('routeUpdated');
+  String get routeDeleted => _t('routeDeleted');
+
+  String editTooltip(String label) => _f('editTooltip', {'label': label});
+
+  String routeNameTooLong(int maxLength) =>
+      _f('routeNameTooLong', {'n': '$maxLength'});
+
+  String routePlaceTooLong(String label, int maxLength) =>
+      _f('routePlaceTooLong', {'label': label, 'n': '$maxLength'});
   String get noBusesYet => _t('noBusesYet');
   String get noDriversYet => _t('noDriversYet');
   String get noStudentsYet => _t('noStudentsYet');
