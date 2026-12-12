@@ -123,7 +123,7 @@ void main() {
     // dashboard has several Scrollables (the tab lists), so name the
     // outer one — the first in tree order — as the scrollable.
     await tester.scrollUntilVisible(
-      find.text('1 student • Departs 7:30 AM'),
+      find.text('City Centre \u2192 Main Campus\n1 student • Departs 7:30 AM'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -131,11 +131,23 @@ void main() {
     expect(find.text('Routes'), findsWidgets);
     expect(
       find.text(
-        'Routes are the app\'s sample routes for now — custom routes are coming soon.',
+        'Sample routes are marked Sample and cannot be changed. '
+        'Routes you add are saved on this device only.',
       ),
       findsOneWidget,
     );
-    expect(find.text('1 student • Departs 7:30 AM'), findsOneWidget);
-    expect(find.text('0 students • Departs 8:00 AM'), findsOneWidget);
+    expect(
+        find.text(
+            'City Centre \u2192 Main Campus\n1 student • Departs 7:30 AM'),
+        findsOneWidget);
+    expect(
+      find.text(
+          'Railway Station \u2192 Main Campus\n0 students • Departs 8:00 AM'),
+      findsOneWidget,
+    );
+    // Sample routes are labelled as samples. The Add route action and
+    // the custom-route edit and delete actions are covered by the
+    // route entry sheet widget tests.
+    expect(find.text('Sample'), findsWidgets);
   });
 }
