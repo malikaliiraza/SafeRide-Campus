@@ -33,9 +33,11 @@ import '../../trips/data/trip_history_service.dart';
 /// live trip tracking, ticket scanning, the semester bus pass, driver mode
 /// with the day's boarding count, and the parent-alerts toggle.
 ///
-/// Sample routes only in v0.3.0. Predictions learn from trips actually
-/// recorded on this device; the alerts toggle enables local notifications
-/// on arrival (SMS delivery is still roadmap).
+/// The bundled sample routes are marked Sample; since v0.12.0 the
+/// transport office's own custom routes are shown with them, marked
+/// Your route. Predictions learn from trips actually recorded on this
+/// device; the alerts toggle enables local notifications on arrival
+/// (SMS delivery is still roadmap).
 ///
 /// The language switcher at the top flips the whole app between English
 /// and Urdu immediately; the choice is remembered across restarts.
@@ -413,7 +415,11 @@ class _HomeScreenState extends State<HomeScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          Text(l10n.sampleRoutesNote),
+          Text(
+            repository.hasCustomRoutes
+                ? l10n.routesWithCustomNote
+                : l10n.sampleRoutesNote,
+          ),
           Text(
             _recordedTrips == 0
                 ? l10n.noTripsRecorded
@@ -468,9 +474,20 @@ class _RouteCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    route.name,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        route.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        route.isCustom
+                            ? l10n.customRouteLabel
+                            : l10n.sampleRouteLabel,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
                 Container(
