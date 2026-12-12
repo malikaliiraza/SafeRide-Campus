@@ -7,6 +7,7 @@ import '../../announcements/models/announcement.dart';
 import '../../announcements/presentation/post_announcement_sheet.dart';
 import '../../branding/data/university_profile_repository.dart';
 import '../../branding/presentation/university_branding_screen.dart';
+import '../../routes/data/models/bus_route.dart';
 import '../../routes/data/repositories/route_repository.dart';
 import '../data/admin_repository.dart';
 import '../models/admin_bus.dart';
@@ -14,16 +15,18 @@ import '../models/admin_driver.dart';
 import '../models/admin_student.dart';
 import 'admin_entry_sheet.dart';
 import 'admin_reports_screen.dart';
+import 'route_entry_sheet.dart';
 
 /// Admin dashboard for the transport office: the buses, drivers and
-/// students the office has added, plus a read-only overview of the routes.
+/// students the office has added, plus the routes.
 ///
 /// The megaphone action in the app bar posts an announcement to the
-/// students' feed. All records live on this device only — there is no
-/// account or backend.
+/// students' feed. All records live on this device only, and there is
+/// no account or backend.
 /// The lists start empty; the office adds its own records with the Add
-/// button. Routes shown here are the app's sample routes for now —
-/// custom routes are coming soon.
+/// button. Since v0.12.0 the office can also add its own routes in the
+/// Routes section, edit them and delete them; the bundled sample routes
+/// are marked Sample and stay read-only.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -124,6 +127,52 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       SnackBar(
         content: Text(AppLocalizations.of(context).announcementPosted),
       ),
+    );
+  }
+
+  Future<void> _addRoute() async {
+    final result = await showModalBottomSheet<BusRoute?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const RouteEntrySheet(),
+    );
+    if (result == null || !mounted) return;
+    await context.read<RouteRepository>().addRoute(
+          name: result.name,
+          from: result.from,
+          to: result.to,
+          departureMinutes: result.departureMinutes,
+        );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).routeAdded)),
+    );
+  }
+
+  Future<void> _editRoute(BusRoute route) async {
+    final result = await showModalBottomSheet<BusRoute?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => RouteEntrySheet(existingRoute: route),
+    );
+    if (result == null || !mounted) return;
+    await context.read<RouteRepository>().updateRoute(result);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).routeUpdated)),
+    );
+  }
+
+  Future<void> _deleteRoute(BusRoute route) async {
+    await _confirmDelete(
+      label: route.name,
+      onDelete: () async {
+        await context.read<RouteRepository>().deleteRoute(route.id);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).routeDeleted)),
+        );
+      },
     );
   }
 
@@ -262,7 +311,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
           ),
           const SizedBox(height: 16),
-          Text(l10n.routes, style: Theme.of(context).textTheme.titleLarge),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.routes,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addRoute,
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addRoute),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Text(l10n.routesSampleNote),
           const SizedBox(height: 8),
@@ -272,11 +335,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 leading: const Icon(Icons.route),
                 title: Text(route.name),
                 subtitle: Text(
-                  l10n.studentsOnRoute(
+                  '${route.from} \u2192 ${route.to}\n'
+                  '${l10n.studentsOnRoute(
                     admin.studentsOnRoute(route.id).length,
                     route.departureLabel,
-                  ),
+                  )}',
                 ),
+                isThreeLine: true,
+                trailing: route.isCustom
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _StatusChip(
+                            label: l10n.customRouteLabel,
+                            color: AppTheme.primaryTeal,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            tooltip: l10n.editTooltip(route.name),
+                            onPressed: () => _editRoute(route),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: l10n.deleteTooltip(route.name),
+                            onPressed: () => _deleteRoute(route),
+                          ),
+                        ],
+                      )
+                    : _StatusChip(
+                        label: l10n.sampleRouteLabel,
+                        color: AppTheme.alertAmber,
+                      ),
+                onTap: route.isCustom ? () => _editRoute(route) : null,
               ),
             ),
         ],
